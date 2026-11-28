@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "hooks": {
+    "beforeShellExecution": [
+      { "command": "node \"{{HOME_FWD}}/.agent-guard/guard.mjs\" cursor", "timeout": 10, "failClosed": true }
+    ],
+    "beforeReadFile": [
+      { "command": "node \"{{HOME_FWD}}/.agent-guard/guard.mjs\" cursor", "timeout": 10, "failClosed": true }
+    ],
+    "preToolUse": [
+      { "command": "node \"{{HOME_FWD}}/.agent-guard/guard.mjs\" cursor", "timeout": 10 }
+    ]
+  }
+}

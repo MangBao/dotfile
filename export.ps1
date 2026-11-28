@@ -20,6 +20,7 @@ New-Item -ItemType Directory -Force -Path $OutClaude, (Join-Path $OutClaude 'hoo
 function Convert-ToTokens([string]$Text) {
     $homeJson = $HOME.Replace('\', '\\')
     $homeFwd  = $HOME.Replace('\', '/')
+    $Text = $Text -replace '("CLAUDE_CODE_GIT_BASH_PATH"\s*:\s*")[^"]*"', '$1{{GIT_BASH_JSON}}"'
     return $Text.Replace($homeJson, '{{HOME_JSON}}').Replace($homeFwd, '{{HOME_FWD}}').Replace($HOME, '{{HOME}}')
 }
 function Save-Tokenized([string]$Src, [string]$Dst) {

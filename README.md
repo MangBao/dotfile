@@ -34,11 +34,28 @@ File cũ bị thay được backup vào `~\.claude\backup-<thời gian>\`.
 | Bước | Nội dung |
 |---|---|
 | Apps | Git (machine scope, có Git Bash), uv, Node LTS, Oh My Posh |
-| PATH | Thêm `C:\Program Files\Git\bin` (cho `sh` trong hook) |
+| PATH | Tự dò thư mục `Git\bin` và thêm vào PATH (cho `sh` trong hook) |
 | Python | `uv python install 3.12`, `graphifyy[mcp,pdf,sql]` |
 | Claude Code | Native installer, `CLAUDE.md`, `settings.json`, hooks |
 | Plugins | Add marketplace + install các plugin đang bật |
 | Profile | PowerShell profile + theme Oh My Posh |
+
+## Agent policy cho mọi IDE (Claude Code, Cursor, Antigravity)
+
+`install.ps1` gọi `install-agents.ps1` (bỏ qua bằng `-SkipAgents`). Script này cài guard vào `~\.agent-guard\`,
+copy rules, team skills và hook cho Cursor, Antigravity. Có thể chạy riêng:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install-agents.ps1
+```
+
+Áp dụng cho một repo, để mọi người clone về đều có (guard, hook theo từng tool, `AGENTS.md`, git hook, CI):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\init-project.ps1 -Path D:\path\to\repo [-Graphify]
+```
+
+Chi tiết, giới hạn và các bước phải làm tay cho Antigravity: xem `agents/README.md`.
 
 ## Dùng graphify cho một project
 

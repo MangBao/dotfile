@@ -1,6 +1,6 @@
 {
   "env": {
-    "CLAUDE_CODE_GIT_BASH_PATH": "C:\\Program Files\\Git\\bin\\bash.exe"
+    "CLAUDE_CODE_GIT_BASH_PATH": "{{GIT_BASH_JSON}}"
   },
   "permissions": {
     "defaultMode": "auto",
@@ -12,11 +12,11 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash",
+        "matcher": "Bash|Read|Edit|MultiEdit|Write|NotebookEdit|Grep",
         "hooks": [
           {
             "type": "command",
-            "command": "\"C:\\Program Files\\Git\\bin\\bash.exe\" -c \"grep -qE '(git reset --hard|rm -rf|DROP TABLE)' && { echo 'Blocked by safety hook: destructive command' >&2; exit 2; } || exit 0\""
+            "command": "node \"{{HOME_FWD}}/.agent-guard/guard.mjs\" claude"
           }
         ]
       }
