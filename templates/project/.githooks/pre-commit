@@ -1,0 +1,17 @@
+#!/bin/sh
+# Block committing secret files, then scan staged content with gitleaks if installed.
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+bad=$(printf '%s\n' "$staged" \
+  | grep -Ei '(^|/)(\.env(\.[^/]*)?|[^/]*\.(pem|key|p12|pfx)|id_(rsa|dsa|ecdsa|ed25519)[^/]*|\.pypirc|\.netrc|\.git-credentials|\.?credentials\.json)$' \
+  | grep -Eiv '(^|/)\.env\.(example|sample|template|dist)$')
+if [ -n "$bad" ]; then
+  echo "pre-commit: blocked secret files:" >&2
+  printf '%s\n' "$bad" | sed 's/^/  /' >&2
+  echo "Unstage them with: git restore --staged <file>" >&2
+  exit 1
+fi
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --pre-commit --staged --redact --no-banner || exit 1
+else
+  echo "pre-commit: gitleaks not installed, content scan skipped (winget install Gitleaks.Gitleaks)" >&2
+fi

@@ -23,5 +23,6 @@
 ## Security
 - Never run destructive commands without explicit confirmation
 - Flag any hardcoded secrets immediately
+- Never read, print, copy or edit `.env*` files, keys or credential files (`.env.example` is fine); ask the user for values instead
 - Never run `git commit`, `git push`, or any command that creates or updates a remote branch unless the user explicitly asks in the current message
 - Prepare changes and show the proposed commit message; wait for confirmation before committing or pushing

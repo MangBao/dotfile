@@ -1,0 +1,71 @@
+{
+  "secretFiles": [
+    "^\\.env(\\..*)?$",
+    "\\.(pem|key|p12|pfx)$",
+    "^id_(rsa|dsa|ecdsa|ed25519)",
+    "^\\.(pypirc|netrc|git-credentials)$",
+    "^\\.?credentials\\.json$"
+  ],
+  "secretFileAllow": [
+    "^\\.env\\.(example|sample|template|dist)$"
+  ],
+  "blockedCommands": [
+    {
+      "pattern": "\\brm\\s+(-\\w*r\\w*f|-\\w*f\\w*r|-r\\s+-f|-f\\s+-r|--recursive\\s+--force|--force\\s+--recursive)",
+      "reason": "rm -rf"
+    },
+    {
+      "pattern": "\\bRemove-Item\\b(?=.*\\s-Recurse)(?=.*\\s-Force)",
+      "flags": "i",
+      "reason": "Remove-Item -Recurse -Force"
+    },
+    {
+      "pattern": "\\b(rd|rmdir)\\s+/s\\b",
+      "flags": "i",
+      "reason": "rmdir /s"
+    },
+    {
+      "pattern": "\\bdel\\b.*\\s/s\\b",
+      "flags": "i",
+      "reason": "del /s"
+    },
+    {
+      "pattern": "\\bformat\\s+[a-z]:",
+      "flags": "i",
+      "reason": "format drive"
+    },
+    {
+      "pattern": "\\bgit(\\s+-[cC]\\s+\\S+)*\\s+reset\\s+--hard\\b",
+      "reason": "git reset --hard"
+    },
+    {
+      "pattern": "\\bgit(\\s+-[cC]\\s+\\S+)*\\s+clean\\s+-\\w*f",
+      "reason": "git clean -f"
+    },
+    {
+      "pattern": "\\bgit(\\s+-[cC]\\s+\\S+)*\\s+commit\\b",
+      "reason": "git commit (nguoi dung tu commit)"
+    },
+    {
+      "pattern": "\\bgit(\\s+-[cC]\\s+\\S+)*\\s+push\\b",
+      "reason": "git push (nguoi dung tu push)"
+    },
+    {
+      "pattern": "\\b(drop\\s+(table|database|schema)|truncate\\s+table)\\b",
+      "flags": "i",
+      "reason": "DROP/TRUNCATE"
+    }
+  ],
+  "protectedFiles": [
+    "(^|/)\\.agent-guard(/|$)",
+    "(^|/)tools/agent-guard(/|$)",
+    "(^|/)\\.claude/settings(\\.local)?\\.json$",
+    "(^|/)\\.cursor/hooks\\.json$",
+    "(^|/)\\.agents/hooks\\.json$",
+    "(^|/)\\.gemini/config/hooks\\.json$",
+    "(^|/)\\.githooks(/|$)",
+    "(^|/)(claude|claude\\.local|agents|gemini)\\.md$",
+    "(^|/)\\.(agents|agent|cursor)/rules(/|$)"
+  ],
+  "writeCommand": "((^|[^0-9&])>|\\btee\\b|\\b(sed|perl)\\s+-i|\\b(cp|mv|rm|del|erase|copy|move|ren|rename|touch|truncate|chmod|ln|unlink)\\b|\\b(Set|Add|Clear)-Content\\b|\\bOut-File\\b|\\b(Remove|Copy|Move|Rename|New)-Item\\b|writeFile|WriteAllText|AppendAllText|open\\([^)]*['\"][wa])"
+}

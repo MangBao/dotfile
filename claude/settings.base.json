@@ -1,12 +1,25 @@
 {
   "env": {
-    "CLAUDE_CODE_GIT_BASH_PATH": "C:\\Program Files\\Git\\bin\\bash.exe"
+    "CLAUDE_CODE_GIT_BASH_PATH": "{{GIT_BASH_JSON}}"
   },
   "permissions": {
     "defaultMode": "auto",
     "deny": [
       "Bash(git commit:*)",
       "Bash(git push:*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Read|Edit|MultiEdit|Write|NotebookEdit|Grep",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"{{HOME_FWD}}/.agent-guard/guard.mjs\" claude"
+          }
+        ]
+      }
     ]
   }
 }

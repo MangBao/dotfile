@@ -5,15 +5,15 @@
 .PARAMETER SkipApps     Skip winget installs.
 .PARAMETER SkipPlugins  Skip Claude Code marketplace/plugin installs.
 .PARAMETER SkipProfile  Do not touch the PowerShell profile.
+.PARAMETER SkipAgents   Skip the cross-IDE agent policy (install-agents.ps1).
 #>
-param([switch]$SkipApps, [switch]$SkipPlugins, [switch]$SkipProfile)
+param([switch]$SkipApps, [switch]$SkipPlugins, [switch]$SkipProfile, [switch]$SkipAgents)
 $ErrorActionPreference = 'Stop'
 
 $Repo      = $PSScriptRoot
 $SrcClaude = Join-Path $Repo 'claude'
 $SrcPs     = Join-Path $Repo 'powershell'
 $ClaudeDir = Join-Path $HOME '.claude'
-$GitBin    = 'C:\Program Files\Git\bin'
 $Utf8      = New-Object System.Text.UTF8Encoding($false)
 $Stamp     = Get-Date -Format 'yyyyMMdd-HHmmss'
 $BackupDir = Join-Path $ClaudeDir "backup-$Stamp"
@@ -25,7 +25,18 @@ function Update-SessionPath {
     $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' +
                 [Environment]::GetEnvironmentVariable('Path', 'User')
 }
+# Git Bash location differs per machine (machine vs user scope, custom dir)
+function Find-GitBin {
+    $cands = @()
+    $git = Get-Command git -ErrorAction SilentlyContinue
+    if ($git) { $cands += Join-Path (Split-Path (Split-Path $git.Source -Parent) -Parent) 'bin' }
+    $cands += (Join-Path $env:ProgramFiles 'Git\bin'), (Join-Path $env:LOCALAPPDATA 'Programs\Git\bin')
+    foreach ($c in $cands) { if (Test-Path (Join-Path $c 'bash.exe')) { return $c } }
+    return (Join-Path $env:ProgramFiles 'Git\bin')
+}
+$GitBin = Find-GitBin
 function Convert-FromTokens([string]$Text) {
+    $Text = $Text.Replace('{{GIT_BASH_JSON}}', (Join-Path $GitBin 'bash.exe').Replace('\', '\\'))
     return $Text.Replace('{{HOME_JSON}}', $HOME.Replace('\', '\\')).Replace('{{HOME_FWD}}', $HOME.Replace('\', '/')).Replace('{{HOME}}', $HOME)
 }
 function Backup-File([string]$Path) {
@@ -65,12 +76,14 @@ if (-not $SkipApps) {
 
     Install-WingetPackage 'astral-sh.uv'
     Install-WingetPackage 'OpenJS.NodeJS.LTS'
+    Install-WingetPackage 'Gitleaks.Gitleaks'
     Install-WingetPackage 'JanDeDobbeleer.OhMyPosh'
     Update-SessionPath
 }
 
 # ---------------------------------------------------------------- PATH
 Step 'PATH'
+$GitBin = Find-GitBin   # re-detect: Git may have just been installed
 if (-not (Test-Path "$GitBin\bash.exe")) {
     $Manual.Add("Git Bash not found at $GitBin\bash.exe. Reinstall Git (machine scope, Git Bash component).")
 } else {
@@ -174,6 +187,11 @@ if (-not $SkipProfile) {
         }
         Install-Config $profileSrc $PROFILE
     } else { Write-Host '  no exported profile in repo; skipped' }
+}
+
+# ---------------------------------------------------------------- agents (Cursor, Antigravity)
+if (-not $SkipAgents) {
+    & (Join-Path $Repo 'install-agents.ps1')
 }
 
 # ---------------------------------------------------------------- summary
