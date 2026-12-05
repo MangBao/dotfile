@@ -6,7 +6,7 @@
 .PARAMETER Path      Repository root (default: current directory).
 .PARAMETER Graphify  Also add the graphify "Codebase navigation" section to AGENTS.md.
 .EXAMPLE
-  powershell -ExecutionPolicy Bypass -File .\init-project.ps1 -Path D:\path\to\repo
+  powershell -ExecutionPolicy Bypass -File D:\fumirai-dev\dotfiles\init-project.ps1 -Path D:\fumirai-dev\compare-csv\compare-csv-be
 #>
 param([string]$Path = (Get-Location).Path, [switch]$Graphify)
 $ErrorActionPreference = 'Stop'
@@ -26,8 +26,9 @@ function Write-Text([string]$P, [string]$Text) {
     Write-Host "  wrote $P"
 }
 # Copy a template file unless the project already has its own version.
-function Add-TemplateFile([string]$Rel) {
-    $src = Join-Path $Tpl $Rel
+# $From is the template path when it differs ('.claude' and '.github' are stored as claude-dir, github-dir).
+function Add-TemplateFile([string]$Rel, [string]$From = $Rel) {
+    $src = Join-Path $Tpl $From
     $dst = Join-Path $Proj $Rel
     if (-not (Test-Path $dst)) { Write-Text $dst ([IO.File]::ReadAllText($src)); return }
     if ((Read-Text $dst) -match 'agent-guard|gitleaks') { Write-Host "  ok $Rel"; return }
@@ -46,12 +47,12 @@ function Add-Lines([string]$File, [string[]]$Lines) {
 Write-Host "Project: $Proj"
 
 Step 'Guard (tools/agent-guard)'
-foreach ($f in 'guard.mjs', 'policy.json', 'guard.test.mjs') {
+foreach ($f in 'guard.mjs', 'agentignore.mjs', 'policy.json', 'guard.test.mjs', 'agentignore.test.mjs') {
     Write-Text (Join-Path $Proj "tools\agent-guard\$f") ([IO.File]::ReadAllText((Join-Path $Repo "agents\guard\$f")))
 }
 
 Step 'Hooks per tool'
-Add-TemplateFile '.claude\settings.json'
+Add-TemplateFile '.claude\settings.json' 'claude-dir\settings.json'
 Add-TemplateFile '.cursor\hooks.json'
 Add-TemplateFile '.agents\hooks.json'
 
@@ -75,6 +76,19 @@ if (-not ((Read-Text $claudeMd) -match '(?m)^@AGENTS\.md')) {
     Write-Host '  CLAUDE.md now imports AGENTS.md'
 } else { Write-Host '  ok CLAUDE.md' }
 
+Step '.agentignore (-> .cursorignore, .rgignore)'
+$agentIgnore = Join-Path $Proj '.agentignore'
+if (-not (Test-Path $agentIgnore)) { Add-TemplateFile '.agentignore' }
+$header = "# GENERATED from .agentignore by init-project.ps1. Edit .agentignore, then re-run init-project.ps1.`n"
+foreach ($native in '.cursorignore', '.rgignore') {
+    $dst = Join-Path $Proj $native
+    $text = $header + [IO.File]::ReadAllText($agentIgnore)
+    if ((Test-Path $dst) -and -not ((Read-Text $dst).StartsWith('# GENERATED from .agentignore'))) {
+        $Manual.Add("$native exists and was not generated: merge .agentignore into it by hand")
+    } elseif ((Read-Text $dst).Replace("`r`n", "`n") -ne $text.Replace("`r`n", "`n")) { Write-Text $dst $text }
+    else { Write-Host "  ok $native" }
+}
+
 Step 'Skills (.agents/skills -> .claude/skills)'
 $skillsSrc = Join-Path $Proj '.agents\skills'
 New-Item -ItemType Directory -Force -Path $skillsSrc | Out-Null
@@ -87,7 +101,7 @@ Get-ChildItem $skillsSrc -Directory | ForEach-Object {
 
 Step 'Git safety net'
 Add-TemplateFile '.githooks\pre-commit'
-Add-TemplateFile '.github\workflows\secret-scan.yml'
+Add-TemplateFile '.github\workflows\secret-scan.yml' 'github-dir\workflows\secret-scan.yml'
 Add-Lines '.gitattributes' @('.githooks/* text eol=lf', '*.mjs text eol=lf')
 Add-Lines '.gitignore' @('.env', '.env.*', '!.env.example')
 if (Test-Path (Join-Path $Proj '.git')) {

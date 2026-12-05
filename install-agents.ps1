@@ -44,7 +44,7 @@ Step 'Guard script'
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
     $Manual.Add('node not found: hooks need Node.js on PATH (winget install OpenJS.NodeJS.LTS)')
 }
-foreach ($f in 'guard.mjs', 'policy.json') {
+foreach ($f in 'guard.mjs', 'agentignore.mjs', 'policy.json') {
     Install-Text (Join-Path $Repo "agents\guard\$f") (Join-Path $GuardDir $f)
 }
 

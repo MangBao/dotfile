@@ -2,11 +2,13 @@
 // Shared policy guard for AI agent hooks: Claude Code, Cursor, Antigravity.
 // Usage:  node guard.mjs <claude|cursor|antigravity>   (hook JSON on stdin)
 // Blocks: reading/writing secret files (.env*, keys), destructive and
-// git commit/push commands, and agents editing their own rules/hooks/guard.
+// git commit/push commands, agents editing their own rules/hooks/guard, and
+// anything listed in a project's .agentignore (see agentignore.mjs).
 // Rules live in policy.json next to this file.
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ignoredBy, toAbs } from './agentignore.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const policy = JSON.parse(readFileSync(join(here, 'policy.json'), 'utf8'));
@@ -19,6 +21,9 @@ const cmdRules = policy.blockedCommands.map((r) => ({ re: new RegExp(r.pattern, 
 const PATH_KEY = /(path|file|dir|includes?|glob|target)/i;
 const HINT = 'Neu can gia tri trong file nay, hay hoi nguoi dung. Neu can commit/push, de nguoi dung tu chay.';
 const HINT_PROTECTED = 'Rules, hook va guard chi duoc nguoi dung tu sua tay.';
+const HINT_IGNORED = 'Duong dan nay nam trong .agentignore: khong doc, liet ke, tim kiem hay sua. Hoi nguoi dung neu that su can.';
+// Commands that take bare folder/file names (e.g. `ls private`); other commands only have tokens with / \\ or . checked.
+const READ_CMD = /(^|[\s;&|(])(cat|type|ls|dir|tree|cd|pushd|more|less|head|tail|grep|rg|findstr|find|Get-Content|gc|Get-ChildItem|gci|Select-String|sls|code|start|explorer|cp|copy|mv|move|xcopy|robocopy|tar|zip|7z)(?=\s|$)/i;
 
 // Tools that write files; everything else with a path is treated as a read.
 const WRITE_TOOLS = {
@@ -44,7 +49,7 @@ export function isProtectedPath(p) {
   return n !== '' && protectedRes.some((re) => re.test(n));
 }
 
-export function checkCommand(cmd) {
+export function checkCommand(cmd, cwd) {
   for (const r of cmdRules) if (r.re.test(cmd)) return { why: `lenh bi chan: ${r.reason}` };
   const tokens = cmd.split(/[\s"'`|;&<>()=,{}\[\]]+/).filter(Boolean);
   const secret = tokens.find(isSecretPath);
@@ -52,6 +57,13 @@ export function checkCommand(cmd) {
   if (writeCmdRe && writeCmdRe.test(cmd)) {
     const prot = tokens.find(isProtectedPath);
     if (prot) return { why: `lenh ghi vao file cau hinh agent: ${baseName(prot)}`, protected: true };
+  }
+  const bare = READ_CMD.test(cmd);
+  for (const t of tokens) {
+    if (t.startsWith('-') || (!bare && !/[\\/.]/.test(t))) continue;
+    const abs = toAbs(t, cwd);
+    const by = abs && ignoredBy(abs);
+    if (by) return { why: `lenh dung toi duong dan bi ignore (${by})`, ignored: true };
   }
   return null;
 }
@@ -71,28 +83,36 @@ function collect(input, out = { cmds: [], paths: [] }, key = '') {
 
 // Returns { why, protected? } when the action must be blocked, else null.
 export function evaluate(tool, ev) {
-  let target, toolName = '', isWrite;
+  let target, toolName = '', isWrite, cwd;
   if (tool === 'antigravity') {
     target = ev.toolCall?.args; toolName = ev.toolCall?.name || '';
+    cwd = target?.Cwd || ev.workspacePaths?.[0];
   } else if (tool === 'cursor') {
     if (ev.hook_event_name === 'preToolUse') { target = ev.tool_input; toolName = ev.tool_name || ''; }
     else { target = { command: ev.command, file_path: ev.file_path }; isWrite = false; }
   } else { target = ev.tool_input; toolName = ev.tool_name || ''; }
+  if (tool === 'cursor') cwd = ev.cwd || target?.working_directory || ev.workspace_roots?.[0];
+  if (tool === 'claude') cwd = ev.cwd;
   if (isWrite === undefined) isWrite = WRITE_TOOLS[tool].test(toolName);
 
   const { cmds, paths } = collect(target);
-  for (const c of cmds) { const hit = checkCommand(c); if (hit) return hit; }
+  for (const c of cmds) { const hit = checkCommand(c, cwd); if (hit) return hit; }
   const secret = paths.find(isSecretPath);
   if (secret) return { why: `file bi mat: ${baseName(secret)}` };
   if (isWrite) {
     const prot = paths.find(isProtectedPath);
     if (prot) return { why: `ghi vao file cau hinh agent: ${normPath(prot)}`, protected: true };
   }
+  for (const p of paths) {
+    const abs = toAbs(p, cwd);
+    const by = abs && ignoredBy(abs);
+    if (by) return { why: `duong dan bi ignore (${by})`, ignored: true };
+  }
   return null;
 }
 
 function respond(tool, ev, hit) {
-  const msg = hit ? `[agent-guard] Da chan ${hit.why}. ${hit.protected ? HINT_PROTECTED : HINT}` : '';
+  const msg = hit ? `[agent-guard] Da chan ${hit.why}. ${hit.protected ? HINT_PROTECTED : hit.ignored ? HINT_IGNORED : HINT}` : '';
   if (tool === 'claude') {
     if (hit) { process.stderr.write(msg + '\n'); process.exit(2); }
     process.exit(0);

@@ -1,0 +1,17 @@
+# Paths AI agents (Claude Code, Cursor, Antigravity) must never read, list,
+# search or edit. Same syntax as .gitignore. Nested .agentignore files work too.
+# After editing, re-run init-project.ps1 to refresh .cursorignore and .rgignore.
+#
+# Examples (remove the leading "# " to enable a line):
+#
+# Any folder named "private":
+# private/
+#
+# Only docs/internal at the repo root:
+# /docs/internal/
+#
+# Matching files at any depth:
+# *.secret.md
+#
+# Re-include one file:
+# !docs/internal/README.md

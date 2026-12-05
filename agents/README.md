@@ -39,7 +39,37 @@ Sửa danh sách trong `agents/guard/policy.json`, rồi chạy lại `install-a
 
   Lý do: nếu agent sửa được rule hoặc hook thì một câu "tôi cho phép" trong chat, hay một prompt injection, cũng đủ để gỡ bảo vệ. Muốn sửa các file này thì người dùng tự mở và sửa tay. Skills (`.agents/skills/`) không bị khóa.
 
-Test: `node --test agents/guard/guard.test.mjs`.
+- **`.agentignore`**: mọi đường dẫn khớp với `.agentignore` của project (xem mục bên dưới).
+
+Test: `node --test agents/guard/guard.test.mjs agents/guard/agentignore.test.mjs`.
+
+## `.agentignore`: thư mục và file AI không được đụng tới
+
+Đặt file `.agentignore` ở gốc repo (hoặc trong thư mục con), cú pháp giống `.gitignore`:
+
+```gitignore
+private/
+/docs/internal/
+*.secret.md
+!docs/internal/README.md
+```
+
+Các lớp chặn:
+
+| Lớp | Cách hoạt động | Áp dụng cho |
+|---|---|---|
+| Hook guard | Tìm mọi `.agentignore` từ thư mục của file lên tới gốc repo (thư mục có `.git`). Chặn đọc, ghi, sửa, liệt kê, tìm kiếm, và lệnh shell nhắc tới đường dẫn bị ignore | Claude Code, Cursor, Antigravity |
+| File ignore gốc | `init-project.ps1` sinh `.cursorignore` (Cursor không index và không đọc) và `.rgignore` (ripgrep, công cụ tìm kiếm của Claude Code, bỏ qua) từ `.agentignore` | Cursor, tìm kiếm bằng ripgrep |
+| Rules | `AGENTS.md` và `CLAUDE.md` yêu cầu tôn trọng `.agentignore` | Mọi agent |
+| Tự bảo vệ | Agent không được sửa `.agentignore`, `.cursorignore`, `.rgignore` | Claude Code, Cursor, Antigravity |
+
+Sau khi sửa `.agentignore`, chạy lại `init-project.ps1` để cập nhật `.cursorignore` và `.rgignore`.
+Hook thì đọc `.agentignore` trực tiếp mỗi lần, nên có hiệu lực ngay.
+
+Giới hạn:
+- Lệnh shell chỉ bị kiểm tra theo tên đường dẫn xuất hiện trong lệnh. `grep -r KEY .` (tìm đệ quy từ thư mục cha) vẫn có thể đọc file bị ignore; `rg` thì bỏ qua nhờ `.rgignore`.
+- Tên thư mục đứng một mình (không có `/` hoặc `.`) chỉ được kiểm tra với các lệnh đọc/copy quen thuộc (`ls`, `cat`, `cd`, `cp`, `Get-Content`...), để `npm run build` không bị chặn nhầm khi `build/` nằm trong `.agentignore`.
+- Liệt kê thư mục cha vẫn thấy **tên** của file/thư mục bị ignore, nhưng không mở được.
 
 Giới hạn: guard không bắt được mọi cách đọc gián tiếp, ví dụ `grep -r KEY .` hoặc một script tự đọc `.env`.
 Vì vậy tầng 3 vẫn cần thiết, và tốt nhất là không để key production trong `.env` ở máy dev.
@@ -65,7 +95,7 @@ Theo phản hồi của người dùng trên diễn đàn, Antigravity IDE có t
    command(git reset --hard)
    command(rm -rf)
    ```
-   Đường dẫn được tính tương đối theo gốc workspace. Workspace nhiều repo cần kiểm tra lại cho từng repo.
+   Đường dẫn được tính tương đối theo gốc workspace. Workspace nhiều repo (như `compare-csv`) cần kiểm tra lại cho từng repo.
 
 ## Cursor: lưu ý
 

@@ -65,7 +65,8 @@
     "(^|/)\\.gemini/config/hooks\\.json$",
     "(^|/)\\.githooks(/|$)",
     "(^|/)(claude|claude\\.local|agents|gemini)\\.md$",
-    "(^|/)\\.(agents|agent|cursor)/rules(/|$)"
+    "(^|/)\\.(agents|agent|cursor)/rules(/|$)",
+    "(^|/)\\.(agentignore|cursorignore|rgignore)$"
   ],
   "writeCommand": "((^|[^0-9&])>|\\btee\\b|\\b(sed|perl)\\s+-i|\\b(cp|mv|rm|del|erase|copy|move|ren|rename|touch|truncate|chmod|ln|unlink)\\b|\\b(Set|Add|Clear)-Content\\b|\\bOut-File\\b|\\b(Remove|Copy|Move|Rename|New)-Item\\b|writeFile|WriteAllText|AppendAllText|open\\([^)]*['\"][wa])"
 }
