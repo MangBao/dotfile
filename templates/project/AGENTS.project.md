@@ -10,7 +10,7 @@
 - Only the user edits `.agentignore`, `.cursorignore` and `.rgignore`.
 
 ## Skills
-- Project skills live in `.agents/skills/<name>/SKILL.md` (Cursor and Antigravity read them directly; `init-project.ps1` copies them to `.claude/skills/`).
+- Project skills live in `.agents/skills/<name>/SKILL.md` (Cursor and Antigravity read them directly; `init-project.mjs` copies them to `.claude/skills/`).
 
 ## Project notes
 - <!-- Stack, run/test commands, folder layout, conventions specific to this repo -->

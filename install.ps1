@@ -1,17 +1,18 @@
 <#
 .SYNOPSIS
   Set up a Windows machine for Claude Code: apps, Python via uv, graphify,
-  Claude Code config, plugins and PowerShell profile. Safe to re-run.
+  Claude Code and PowerShell profile, then the shared part (install.mjs:
+  Claude Code config, plugins, agent policy). Safe to re-run.
+  macOS / Linux: use install.sh instead.
 .PARAMETER SkipApps     Skip winget installs.
 .PARAMETER SkipPlugins  Skip Claude Code marketplace/plugin installs.
 .PARAMETER SkipProfile  Do not touch the PowerShell profile.
-.PARAMETER SkipAgents   Skip the cross-IDE agent policy (install-agents.ps1).
+.PARAMETER SkipAgents   Skip the cross-IDE agent policy (install-agents.mjs).
 #>
 param([switch]$SkipApps, [switch]$SkipPlugins, [switch]$SkipProfile, [switch]$SkipAgents)
 $ErrorActionPreference = 'Stop'
 
 $Repo      = $PSScriptRoot
-$SrcClaude = Join-Path $Repo 'claude'
 $SrcPs     = Join-Path $Repo 'powershell'
 $ClaudeDir = Join-Path $HOME '.claude'
 $Utf8      = New-Object System.Text.UTF8Encoding($false)
@@ -118,58 +119,6 @@ else {
     if ((Test-Path $localBin) -and (($env:Path -split ';') -notcontains $localBin)) { $env:Path += ";$localBin" }
 }
 
-Step 'Claude Code config'
-$settingsSrc = Join-Path $SrcClaude 'settings.json'
-$settingsDst = Join-Path $ClaudeDir 'settings.json'
-if (Test-Path $settingsSrc) {
-    Install-Config $settingsSrc $settingsDst
-} elseif (-not (Test-Path $settingsDst)) {
-    Install-Config (Join-Path $SrcClaude 'settings.base.json') $settingsDst
-} else {
-    Write-Host '  no exported settings.json in repo; existing settings left untouched'
-}
-Install-Config (Join-Path $SrcClaude 'CLAUDE.md') (Join-Path $ClaudeDir 'CLAUDE.md')
-$hooksSrc = Join-Path $SrcClaude 'hooks'
-if (Test-Path $hooksSrc) {
-    Get-ChildItem $hooksSrc -File | ForEach-Object {
-        Install-Config $_.FullName (Join-Path $ClaudeDir "hooks\$($_.Name)")
-    }
-}
-
-# ---------------------------------------------------------------- plugins
-if (-not $SkipPlugins) {
-    Step 'Claude Code plugins'
-    if (-not (Has 'claude')) {
-        $Manual.Add('claude CLI not on PATH; open a new terminal and re-run with -SkipApps')
-    } else {
-        $marketsFile = Join-Path $SrcClaude 'plugins\known_marketplaces.json'
-        if (Test-Path $marketsFile) {
-            $markets = (Convert-FromTokens ([IO.File]::ReadAllText($marketsFile))) | ConvertFrom-Json
-            foreach ($p in $markets.PSObject.Properties) {
-                $src = $p.Value.source
-                $target = $null
-                if ($src.source -eq 'github') { $target = $src.repo }
-                elseif ($src.source -in @('git', 'url')) { $target = $src.url }
-                if (-not $target) { Write-Host "  skip marketplace $($p.Name) (source: $($src.source))"; continue }
-                Write-Host "  marketplace $($p.Name) <- $target"
-                claude plugin marketplace add $target 2>&1 | Out-Host
-                if ($LASTEXITCODE -ne 0) { $Manual.Add("/plugin marketplace add $target") }
-            }
-        }
-        if (Test-Path $settingsDst) {
-            $cfg = [IO.File]::ReadAllText($settingsDst) | ConvertFrom-Json
-            if ($cfg.enabledPlugins) {
-                foreach ($p in $cfg.enabledPlugins.PSObject.Properties) {
-                    if ($p.Value -ne $true) { continue }
-                    Write-Host "  plugin $($p.Name)"
-                    claude plugin install $p.Name 2>&1 | Out-Host
-                    if ($LASTEXITCODE -ne 0) { $Manual.Add("/plugin install $($p.Name)") }
-                }
-            }
-        }
-    }
-}
-
 # ---------------------------------------------------------------- PowerShell profile
 if (-not $SkipProfile) {
     Step 'PowerShell profile'
@@ -189,16 +138,21 @@ if (-not $SkipProfile) {
     } else { Write-Host '  no exported profile in repo; skipped' }
 }
 
-# ---------------------------------------------------------------- agents (Cursor, Antigravity)
-if (-not $SkipAgents) {
-    & (Join-Path $Repo 'install-agents.ps1')
+# ---------------------------------------------------------------- shared part (any OS)
+# Claude Code config, plugins, agent policy
+if (-not (Has 'node')) {
+    $Manual.Add('node not found; open a new terminal and run: node install.mjs')
+} else {
+    $nodeArgs = @()
+    if ($SkipPlugins) { $nodeArgs += '--skip-plugins' }
+    if ($SkipAgents)  { $nodeArgs += '--skip-agents' }
+    node (Join-Path $Repo 'install.mjs') @nodeArgs
+    if ($LASTEXITCODE -ne 0) { $Manual.Add("install.mjs failed (exit $LASTEXITCODE)") }
 }
 
 # ---------------------------------------------------------------- summary
-Step 'Done'
-if (Test-Path $BackupDir) { Write-Host "Previous files backed up to $BackupDir" }
-Write-Host 'Next: close and reopen the terminal, run "claude" and log in, then /doctor.'
+if (Test-Path $BackupDir) { Write-Host "Previous profile backed up to $BackupDir" }
 if ($Manual.Count -gt 0) {
-    Write-Host "`nNeeds manual follow-up:" -ForegroundColor Yellow
+    Write-Host "`nWindows setup - needs manual follow-up:" -ForegroundColor Yellow
     $Manual | ForEach-Object { Write-Host "  - $_" -ForegroundColor Yellow }
 }

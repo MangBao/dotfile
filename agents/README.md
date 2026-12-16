@@ -10,7 +10,7 @@ Kể cả khi agent bỏ qua rules, secret vẫn không lọt và lệnh nguy hi
 | 1. Rules + skills | `claude/CLAUDE.md` (bản gốc), `AGENTS.md` trong project, `SKILL.md` | Không. Model có thể bỏ qua |
 | 2. Hook | `agents/guard/guard.mjs` + `policy.json`, nối vào hook của từng công cụ | Có, nếu công cụ chạy hook |
 | 3. Git | `.githooks/pre-commit` (chặn file secret + gitleaks), CI `secret-scan.yml` | Có. CI là chốt cuối |
-| 4. Cài đặt | `install-agents.ps1` (máy), `init-project.ps1` (repo) | Đảm bảo ai cũng có cấu hình |
+| 4. Cài đặt | `install-agents.mjs` (máy), `init-project.mjs` (repo) | Đảm bảo ai cũng có cấu hình |
 
 ## Mỗi công cụ đọc gì
 
@@ -25,7 +25,7 @@ Kể cả khi agent bỏ qua rules, secret vẫn không lọt và lệnh nguy hi
 
 ## Guard chặn những gì
 
-Sửa danh sách trong `agents/guard/policy.json`, rồi chạy lại `install-agents.ps1` và `init-project.ps1`.
+Sửa danh sách trong `agents/guard/policy.json`, rồi chạy lại `node install-agents.mjs` và `node init-project.mjs`.
 
 - Đọc, ghi hoặc tìm kiếm trong file secret: `.env`, `.env.*` (trừ `.env.example`, `.env.sample`, `.env.template`, `.env.dist`), `*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa*`, `.pypirc`, `.netrc`, `.git-credentials`, `credentials.json`.
 - Lệnh shell nhắc tới các file trên, ví dụ `cat .env`, `type .env`, `Get-Content .env`, `cp .env ...`.
@@ -59,11 +59,11 @@ Các lớp chặn:
 | Lớp | Cách hoạt động | Áp dụng cho |
 |---|---|---|
 | Hook guard | Tìm mọi `.agentignore` từ thư mục của file lên tới gốc repo (thư mục có `.git`). Chặn đọc, ghi, sửa, liệt kê, tìm kiếm, và lệnh shell nhắc tới đường dẫn bị ignore | Claude Code, Cursor, Antigravity |
-| File ignore gốc | `init-project.ps1` sinh `.cursorignore` (Cursor không index và không đọc) và `.rgignore` (ripgrep, công cụ tìm kiếm của Claude Code, bỏ qua) từ `.agentignore` | Cursor, tìm kiếm bằng ripgrep |
+| File ignore gốc | `init-project.mjs` sinh `.cursorignore` (Cursor không index và không đọc) và `.rgignore` (ripgrep, công cụ tìm kiếm của Claude Code, bỏ qua) từ `.agentignore` | Cursor, tìm kiếm bằng ripgrep |
 | Rules | `AGENTS.md` và `CLAUDE.md` yêu cầu tôn trọng `.agentignore` | Mọi agent |
 | Tự bảo vệ | Agent không được sửa `.agentignore`, `.cursorignore`, `.rgignore` | Claude Code, Cursor, Antigravity |
 
-Sau khi sửa `.agentignore`, chạy lại `init-project.ps1` để cập nhật `.cursorignore` và `.rgignore`.
+Sau khi sửa `.agentignore`, chạy lại `node init-project.mjs` để cập nhật `.cursorignore` và `.rgignore`.
 Hook thì đọc `.agentignore` trực tiếp mỗi lần, nên có hiệu lực ngay.
 
 Giới hạn:
