@@ -106,7 +106,7 @@ if (guard) {
   step('Hooks (Cursor, Antigravity)');
   installHookFile(path.join(REPO, 'agents', 'hooks', 'cursor.hooks.json'), path.join(HOME, '.cursor', 'hooks.json'), 'Cursor');
   installHookFile(path.join(REPO, 'agents', 'hooks', 'antigravity.hooks.json'), path.join(HOME, '.gemini', 'config', 'hooks.json'), 'Antigravity');
-  if (policy) manual.push('Antigravity: Settings > enable Strict mode, and add the deny list from agents/README.md (hooks may not fire in the IDE).');
+  if (policy) manual.push('Antigravity: Settings > enable Strict mode, and add the deny list from README.md, Antigravity (hooks may not fire in the IDE).');
 
   step('Self-test');
   const testCmd = policy ? 'cat .env' : 'rm -rf x';
