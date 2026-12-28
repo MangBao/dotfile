@@ -86,3 +86,4 @@ Nên thử `node dot.mjs mcp --account team --only gdrive` trước. Nếu gặp
 - Tài khoản claude.ai đã bật connector Google/Postman thì Claude Code có thể hiện cả hai. Tắt bản connector trong `/mcp`,
   hoặc đặt `"disableClaudeAiConnectors": true` trong `settings.json` của tài khoản đó.
 - Backlog được ghim ở một version. Muốn nâng thì sửa trong `servers.json` rồi chạy lại.
+- Backlog được cài sẵn vào `.local/mcp` và chạy bằng một tiến trình mỗi phiên. Thiếu bản cài hoặc sai version thì tự chạy qua `npx` (5 tiến trình trên Windows).

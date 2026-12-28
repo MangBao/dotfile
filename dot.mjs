@@ -122,7 +122,7 @@ function main([command, ...args]) {
   if (command === 'env') { env(); return 0; }
   const node = (file, list) => spawnSync(process.execPath, [...(file ? [join(REPO, file)] : []), ...list], { stdio: 'inherit' }).status ?? 1;
   if (command === 'test') {
-    const tests = ['agents/guard/guard.test.mjs', 'agents/guard/agentignore.test.mjs', 'agents/mcp/google-auth.test.mjs', 'agents/telegram/bridge.test.mjs', 'lib/env.test.mjs', 'share-history.test.mjs', 'dot.test.mjs'];
+    const tests = ['agents/guard/guard.test.mjs', 'agents/guard/agentignore.test.mjs', 'agents/mcp/google-auth.test.mjs', 'agents/mcp/with-env.test.mjs', 'agents/telegram/bridge.test.mjs', 'lib/env.test.mjs', 'share-history.test.mjs', 'dot.test.mjs'];
     return node(null, ['--test', ...tests.map(t => join(REPO, t)).filter(existsSync)]);
   }
   return node(...plan(command, args, accountDirs(envValues().CLAUDE_ACCOUNTS)));
