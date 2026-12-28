@@ -54,7 +54,7 @@ Các badge này tự tính từ file trên nhánh `master` mỗi khi được t�
 ## 🚀 Bắt đầu nhanh
 
 > [!NOTE]
-> Cần Node.js 18+ (script cài app sẽ cài nếu chưa có). macOS cần Homebrew. Linux hỗ trợ sẵn apt; distro khác tự cài app rồi thêm `--skip-apps`.
+> Cần Node.js 18+ (script cài app sẽ cài nếu chưa có); Telegram cần 20+, Backlog MCP cần 22+. macOS cần Homebrew. Linux hỗ trợ sẵn apt; distro khác tự cài app rồi thêm `--skip-apps`.
 
 **🪟 Windows** (PowerShell)
 
@@ -179,7 +179,7 @@ Mặc định installer **không** cài phần này. Chọn mức bằng `--poli
 | `init-project --with-policy`: guard, `.agentignore`, pre-commit, CI quét secret | ➖ | Không có mức này | ✅ |
 
 > [!IMPORTANT]
-> Chạy lại mà không có cờ thì phần đã cài trước đó **vẫn giữ nguyên**. Muốn tắt hẳn: [`node uninstall.mjs`](#uninstall).
+> Chạy lại mà không có cờ thì phần đã cài trước đó **vẫn giữ nguyên**. Muốn tắt hẳn: [`.\dot uninstall`](#uninstall).
 
 ### 🎯 Cài riêng cho máy hoặc cho một repo
 
@@ -344,7 +344,7 @@ Chạy một lần, thoát hẳn VS Code rồi mở lại. `code-team` vẫn ch�
 </details>
 
 > [!WARNING]
-> `.\dot rules` chỉ cài cho tài khoản trong `CLAUDE_ACCOUNTS`, **không** gồm `~/.claude`: ở đó có thể thiếu rules và `attribution`, nên commit và PR vẫn bị gắn Claude.
+> `.\dot update` chỉ cập nhật tài khoản trong `CLAUDE_ACCOUNTS`, **không** gồm `~/.claude`: ở đó có thể thiếu rules và `attribution`, nên commit và PR vẫn bị gắn Claude.
 > Cài cho nó: `node install.mjs --claude-dir ~/.claude --skip-mcp`.
 
 <a id="history"></a>
@@ -448,9 +448,9 @@ Server trùng tên mà bạn tự thêm từ trước được giữ nguyên. Se
    https://antigravity.google/oauth-callback
    ```
    Hai dòng đầu cho Claude Code, dòng ba cho Cursor, dòng cuối cho Antigravity.
-6. Dán Client ID và Client secret vào `.env` ở gốc repo.
+6. Chạy `.\dot env`, dán Client ID và Client secret.
 
-Nên thử `.\dot mcp --account team --only gdrive` trước. Nếu gặp `redirect_uri_mismatch`, copy URI trong thông báo lỗi vào danh sách trên.
+Nên thử một server trước: `.\dot mcp`, chọn `gdrive`. Nếu gặp `redirect_uri_mismatch`, copy URI trong thông báo lỗi vào danh sách trên.
 
 **Vì sao cần `google-auth.mjs`:** Claude Code tự đăng nhập Google thì không có refresh token, nên cứ 1 tiếng phải đăng nhập lại. Script này xin refresh token một lần; Claude Code gọi nó (`headersHelper`) để lấy token mới mỗi khi kết nối hoặc token hết hạn.
 
