@@ -12,23 +12,25 @@
 // backup-* folder (what was there before the first install), or away if there was none; your own
 // later changes stay. The guard script is only deleted once no hook points to it any more.
 // Every file this script changes or deletes is first copied to ~/.dotfiles-uninstall-<stamp>.
-//   node uninstall.mjs [--project <repo root>]... [--skip-global] [--dry-run]
+//   node uninstall.mjs [--project <repo root>]... [--skip-global] [--dry-run] [--claude-dir <dir>]...
+// MCP servers are not touched here: node install-mcp.mjs --remove
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { spawnSync } from 'node:child_process';
 import {
   REPO, HOME, manual, stamp, step, printManual, exists, readText, lf, writeText, listFiles, listDirs, which, run, render,
-  parseJsonc,
+  parseJsonc, claudeDirs, claudeEnv, withoutPolicyRules, POLICY_PLUGINS,
 } from './lib/dotfiles.mjs';
 
 const { values: opt } = parseArgs({ options: {
   project: { type: 'string', multiple: true, default: [] },
   'skip-global': { type: 'boolean' },
   'dry-run': { type: 'boolean' },
+  'claude-dir': { type: 'string', multiple: true, default: [] },
 } });
 const dry = opt['dry-run'];
-const claudeDir = path.join(HOME, '.claude');
+const dirs = claudeDirs(opt['claude-dir']);
 const guardDir = path.join(HOME, '.agent-guard');
 const safeDir = path.join(HOME, `.dotfiles-uninstall-${stamp()}`);
 
@@ -79,14 +81,16 @@ function removeLines(p, lines) {
 // What the installer writes from src: now, then at every commit in git history (newest first)
 function versions(src) {
   const out = [lf(render(readText(src))).trimEnd()];
-  if (!which('git')) return out;
+  // Rules are also written without the restricting sections (no --with-policy)
+  const all = () => src.endsWith('.md') ? out.flatMap(t => [t, withoutPolicyRules(t).trimEnd()]) : out;
+  if (!which('git')) return all();
   const rel = path.relative(REPO, src).split(path.sep).join('/');
   const log = spawnSync('git', ['-C', REPO, 'log', '--format=%H', '--', rel], { encoding: 'utf8' }).stdout || '';
   for (const h of log.split('\n').filter(Boolean)) {
     const old = spawnSync('git', ['-C', REPO, 'show', `${h}:${rel}`], { encoding: 'utf8' }).stdout;
     try { if (old) out.push(lf(render(old)).trimEnd()); } catch { /* old version not valid JSON */ }
   }
-  return out;
+  return all();
 }
 // Re-running install backs up the previous install's output, so a backup can be "ours" too.
 const isOurVersion = (text, src) => versions(src).includes(lf(text).trimEnd());
@@ -218,32 +222,37 @@ function undoJson(p, src, mode, origPath = null, keep = []) {
 
 // ---------------------------------------------------------------- global
 if (!opt['skip-global']) {
-  step('Claude Code settings (install.mjs)');
   let settingsSrc = path.join(REPO, 'claude', 'settings.json');
   if (!exists(settingsSrc)) settingsSrc = path.join(REPO, 'claude', 'settings.base.json');
-  // Plugins stay installed, so keep the keys that enable them; env / theme / model do not restrict agents
-  let guardFree = undoJson(path.join(claudeDir, 'settings.json'), settingsSrc, 'settings',
-    findOriginal(claudeDir, 'settings.json', settingsSrc),
-    ['enabledPlugins', 'extraKnownMarketplaces', 'statusLine', 'env', 'theme', 'model']);
+  let guardFree = true;
+  for (const claudeDir of dirs) {
+    step(`Claude Code settings (install.mjs): ${claudeDir}`);
+    // Plugins stay installed, so keep the keys that enable them; env / theme / model do not restrict agents
+    const ok = undoJson(path.join(claudeDir, 'settings.json'), settingsSrc, 'settings',
+      findOriginal(claudeDir, 'settings.json', settingsSrc),
+      ['enabledPlugins', 'extraKnownMarketplaces', 'statusLine', 'env', 'theme', 'model']);
+    guardFree = ok && guardFree;
 
-  step('Claude plugins that guard agents');
-  let enabled = {};
-  try { enabled = parseJsonc(readText(path.join(claudeDir, 'settings.json')) || '{}').enabledPlugins ?? {}; } catch { /* reported above */ }
-  for (const id of ['cc-safety-net@cc-safety-net-dev', 'security-guidance@claude-plugins-official']) {
-    if (!(id in enabled)) continue;
-    if (dry) console.log(`  would uninstall ${id}`);
-    else if (!which('claude') || run('claude', ['plugin', 'uninstall', id]).status !== 0) manual.push(`claude plugin uninstall ${id}`);
+    let enabled = {};
+    try { enabled = parseJsonc(readText(path.join(claudeDir, 'settings.json')) || '{}').enabledPlugins ?? {}; } catch { /* reported above */ }
+    for (const id of POLICY_PLUGINS) {
+      if (!(id in enabled)) continue;
+      if (dry) console.log(`  would uninstall ${id}`);
+      else if (!which('claude') || run('claude', ['plugin', 'uninstall', id], { env: claudeEnv(claudeDir) }).status !== 0) {
+        manual.push(`[${path.basename(claudeDir)}] claude plugin uninstall ${id}`);
+      }
+    }
   }
 
   step('Rules and team skills');
   // install-agents.mjs names backups by path relative to HOME, separators -> '_'
   const undoAgentFile = (rel, src, rules) => undoGlobal(path.join(HOME, rel), guardDir, rel.replace(/[\\/:]/g, '_'), src, rules);
   const rulesSrc = path.join(REPO, 'claude', 'CLAUDE.md');
-  removeFile(path.join(claudeDir, 'CLAUDE.md')); // always, also when there is an older version in backup-*
+  for (const d of dirs) removeFile(path.join(d, 'CLAUDE.md')); // always, also when there is an older version in backup-*
   undoAgentFile(path.join('.gemini', 'GEMINI.md'), rulesSrc, true);
   for (const skill of listDirs(path.join(REPO, 'agents', 'skills'))) {
-    for (const t of [['.claude'], ['.agents'], ['.gemini', 'config'], ['.gemini', 'antigravity']]) {
-      const rel = path.join(...t, 'skills', path.basename(skill));
+    for (const t of [...dirs.map(d => path.relative(HOME, d)), '.agents', path.join('.gemini', 'config'), path.join('.gemini', 'antigravity')]) {
+      const rel = path.join(t, 'skills', path.basename(skill));
       for (const f of listFiles(skill)) undoAgentFile(path.join(rel, path.relative(skill, f)), f);
       removeEmptyDir(path.join(HOME, rel));
     }
@@ -278,7 +287,7 @@ for (const pp of opt.project) {
     guardFree = ok && guardFree;
   }
   if (guardFree) {
-    for (const f of ['guard.mjs', 'agentignore.mjs', 'policy.json', 'guard.test.mjs', 'agentignore.test.mjs']) {
+    for (const f of ['guard.mjs', 'agentignore.mjs', 'policy.json', 'policy.light.json', 'guard.test.mjs', 'agentignore.test.mjs']) {
       removeFile(P('tools', 'agent-guard', f));
     }
   } else manual.push(`${P('tools', 'agent-guard')} kept: a hook above still points to it. Remove the hook, then re-run.`);
@@ -322,7 +331,7 @@ for (const pp of opt.project) {
 // ---------------------------------------------------------------- summary
 step('Done');
 if (exists(safeDir)) console.log(`Files changed or deleted here were copied to ${safeDir}`);
-console.log('Install backups kept in ~/.claude/backup-* and ~/.agent-guard/backup-*; delete them by hand when satisfied.');
+console.log('Install backups kept in <claude dir>/backup-* and ~/.agent-guard/backup-*; delete them by hand when satisfied.');
 console.log('Kept on purpose: apps (git, node, uv, graphify, Oh My Posh), PATH, PowerShell profile and theme, other Claude plugins.');
 if (opt.project.length) console.log('Projects: review with "git status", then commit the removal yourself.');
 printManual();

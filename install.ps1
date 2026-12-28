@@ -7,9 +7,14 @@
 .PARAMETER SkipApps     Skip winget installs.
 .PARAMETER SkipPlugins  Skip Claude Code marketplace/plugin installs.
 .PARAMETER SkipProfile  Do not touch the PowerShell profile.
-.PARAMETER SkipAgents   Skip the cross-IDE agent policy (install-agents.mjs).
+.PARAMETER SkipAgents   Skip the cross-IDE rules and skills (install-agents.mjs).
+.PARAMETER SkipMcp      Skip the shared MCP servers (install-mcp.mjs).
+.PARAMETER Policy       off (default), light: only block rm -rf, git reset --hard, DROP / TRUNCATE,
+                        full: every guard rule, permissions, guard plugins, security rules.
+.PARAMETER WithPolicy   Same as -Policy full.
 #>
-param([switch]$SkipApps, [switch]$SkipPlugins, [switch]$SkipProfile, [switch]$SkipAgents)
+param([switch]$SkipApps, [switch]$SkipPlugins, [switch]$SkipProfile, [switch]$SkipAgents, [switch]$SkipMcp, [switch]$WithPolicy,
+      [ValidateSet('off', 'light', 'full')][string]$Policy = 'off')
 $ErrorActionPreference = 'Stop'
 
 $Repo      = $PSScriptRoot
@@ -78,6 +83,8 @@ if (-not $SkipApps) {
     Install-WingetPackage 'astral-sh.uv'
     Install-WingetPackage 'OpenJS.NodeJS.LTS'
     Install-WingetPackage 'Gitleaks.Gitleaks'
+    Install-WingetPackage 'GitHub.cli'
+    Install-WingetPackage 'Gyan.FFmpeg'
     Install-WingetPackage 'JanDeDobbeleer.OhMyPosh'
     Update-SessionPath
 }
@@ -146,6 +153,9 @@ if (-not (Has 'node')) {
     $nodeArgs = @()
     if ($SkipPlugins) { $nodeArgs += '--skip-plugins' }
     if ($SkipAgents)  { $nodeArgs += '--skip-agents' }
+    if ($SkipMcp)     { $nodeArgs += '--skip-mcp' }
+    if ($WithPolicy)  { $Policy = 'full' }
+    $nodeArgs += '--policy', $Policy
     node (Join-Path $Repo 'install.mjs') @nodeArgs
     if ($LASTEXITCODE -ne 0) { $Manual.Add("install.mjs failed (exit $LASTEXITCODE)") }
 }

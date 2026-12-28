@@ -125,3 +125,76 @@ test('auto-detects tool and fails open on bad input', () => {
   const bad = spawnSync(process.execPath, [guard, 'claude'], { input: '{not json', encoding: 'utf8' });
   assert.equal(bad.status, 0);
 });
+
+test('MCP: tools that delete, send or share are denied by name', () => {
+  assert.ok(blockedClaude('mcp__gmail__send_message', {}));
+  assert.ok(blockedClaude('mcp__gmail__reply', {}));
+  assert.ok(blockedClaude('mcp__gdrive__trash_file', {}));
+  assert.ok(blockedClaude('mcp__backlog__delete_issue', {}));
+  assert.ok(blockedClaude('mcp__postman__deleteCollection', {}));
+  assert.ok(blockedClaude('mcp__notion__notion-delete-pages', {}));
+  assert.ok(blockedClaude('mcp__claude_ai_Notion__notion-delete-pages', {}));
+  assert.ok(blockedClaude('mcp__gdrive__create_file', { file_path: '.env' }));
+  assert.ok(!blockedClaude('mcp__gdrive__search_files', { query: 'git commit' }));
+  assert.ok(!blockedClaude('mcp__backlog__add_issue_comment', {}));
+});
+
+test('MCP: Cursor beforeMCPExecution', () => {
+  const permission = (tool_name, tool_input = '{}') => JSON.parse(run('cursor', {
+    hook_event_name: 'beforeMCPExecution', mcp_server_name: 'gmail', tool_name, tool_input, command: 'node x/.env',
+  }).stdout).permission;
+  assert.equal(permission('trash_message'), 'deny');
+  assert.equal(permission('create_draft', '{"file_path":"/p/.env"}'), 'deny');
+  assert.equal(permission('search_threads', '{"query":"a"}'), 'allow');
+});
+
+test('protected: per-account Claude folders and MCP configs', () => {
+  for (const file_path of ['C:\\Users\\a\\.claude-me\\settings.json', '/p/.mcp.json', '/h/.cursor/mcp.json', '/h/.gemini/config/mcp_config.json']) {
+    assert.ok(blockedClaude('Edit', { file_path }), file_path);
+    assert.ok(!blockedClaude('Read', { file_path }), file_path);
+  }
+});
+
+const light = (command, tool_name = 'Bash') => spawnSync(process.execPath, [guard, 'claude'], {
+  input: JSON.stringify({ tool_name, tool_input: tool_name === 'Bash' ? { command } : { file_path: command } }), encoding: 'utf8',
+  env: { ...process.env, AGENT_GUARD_TEST_POLICY: join(dirname(guard), 'policy.light.json') },
+}).status === 2;
+
+test('light policy: blocks only destructive commands', () => {
+  for (const c of ['rm -rf dist', 'rm -fr dist', 'rm -Rf x', 'Remove-Item x -Recurse -Force', 'rd /s /q x', 'git reset --hard HEAD~1',
+    'mysql -e "DROP TABLE users"', 'docker compose exec db mysql app -e "TRUNCATE users"', 'psql -c "truncate table a"',
+    'docker compose exec app php artisan migrate:fresh --seed', 'php artisan db:wipe']) assert.ok(light(c), c);
+  for (const c of ['git commit -m "feat: truncate long names"', 'git push origin feat/a', 'git reset HEAD a.txt', 'rm a.txt', 'rm -r dist',
+    'cat .env', 'gh pr merge 1', 'truncate -s 0 a.log', 'docker compose exec app php artisan migrate']) assert.ok(!light(c), c);
+  assert.ok(!light('/p/.env', 'Read'));
+  assert.ok(!light('/p/CLAUDE.md', 'Edit'));
+});
+
+test('full policy: gh merge and delete are blocked, reading is not', () => {
+  assert.ok(blockedClaude('Bash', { command: 'gh pr merge 12 --squash' }));
+  assert.ok(blockedClaude('Bash', { command: 'gh repo delete a/b' }));
+  assert.ok(!blockedClaude('Bash', { command: 'gh pr view 12' }));
+});
+
+test('MCP writes ask for approval, reads do not', () => {
+  for (const file of ['policy.json', 'policy.light.json']) {
+    const decide = (tool_name) => {
+      const r = spawnSync(process.execPath, [guard, 'claude'], { input: JSON.stringify({ tool_name, tool_input: {} }), encoding: 'utf8',
+        env: { ...process.env, AGENT_GUARD_TEST_POLICY: join(dirname(guard), file) } });
+      return r.status === 2 ? 'deny' : r.stdout ? JSON.parse(r.stdout).hookSpecificOutput.permissionDecision : 'pass';
+    };
+    for (const t of ['mcp__gdrive__create_file', 'mcp__gdocs__update_doc', 'mcp__gsheets__append_values', 'mcp__gsheets__batch_clear_values',
+      'mcp__claude_ai_Google_Docs__update_doc', 'mcp__claude_ai_Google_Drive_680a6f34__copy_file', 'mcp__gmail__create_draft',
+      'mcp__backlog__add_issue_comment', 'mcp__postman__createCollection', 'mcp__claude_ai_Notion__notion-update-page']) assert.equal(decide(t), 'ask', `${file} ${t}`);
+    for (const t of ['mcp__gdrive__search_files', 'mcp__gdrive__read_file_content', 'mcp__gsheets__get_values', 'mcp__backlog__get_issues',
+      'mcp__postman__getCollections', 'mcp__claude_ai_Notion__notion-search', 'mcp__context7__resolve-library-id', 'Edit']) assert.equal(decide(t), 'pass', `${file} ${t}`);
+  }
+});
+
+test('uploading a video to Gemini asks first', () => {
+  const out = (command) => claude('Bash', { command }).stdout;
+  assert.match(out('cd C:/x && node gemini-video.mjs "a.mp4" --prompt "q"'), /"ask"/);
+  assert.match(out('node "C:/x/gemini-video/gemini-video.mjs" a.mp4'), /"ask"/);
+  for (const c of ['node gemini-video.mjs --help', 'node C:/x/gemini-video/frames.mjs info a.mp4', 'cat gemini-video.mjs']) assert.equal(out(c), '', c);
+  assert.equal(JSON.parse(run('antigravity', { toolCall: { name: 'run_command', args: { CommandLine: 'node gemini-video.mjs a.mp4' } } }).stdout).decision, 'deny');
+});

@@ -3,5 +3,7 @@
 *.local.json
 .env
 .env.*
+!.env.example
 backup-*/
 *.log
+.local/

@@ -7,12 +7,41 @@
     "deny": [
       "Bash(git commit:*)",
       "Bash(git push:*)"
+    ],
+    "ask": [
+      "mcp__gdrive__create_file",
+      "mcp__gdrive__copy_file",
+      "mcp__gdrive__update_file",
+      "mcp__gdrive__trash_file",
+      "mcp__gdrive__share_file",
+      "mcp__gdrive__request_access",
+      "mcp__gdocs__update_doc",
+      "mcp__gsheets__append_values",
+      "mcp__gsheets__update_values",
+      "mcp__gsheets__update_formulas",
+      "mcp__gsheets__update_spreadsheet",
+      "mcp__gsheets__batch_clear_values",
+      "mcp__gsheets__insert_dimension",
+      "mcp__gsheets__copy_sheet_to_another_spreadsheet",
+      "mcp__gslides__update_presentation",
+      "mcp__gcalendar__create_event",
+      "mcp__gcalendar__update_event",
+      "mcp__gcalendar__delete_event",
+      "mcp__gcalendar__respond_to_event",
+      "mcp__gmail__send_message",
+      "mcp__gmail__reply",
+      "mcp__gmail__forward",
+      "mcp__gmail__create_draft",
+      "mcp__gmail__update_draft",
+      "mcp__gmail__delete_draft",
+      "mcp__gmail__trash_message",
+      "mcp__gmail__trash_thread"
     ]
   },
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash|Read|Edit|MultiEdit|Write|NotebookEdit|Grep",
+        "matcher": "Bash|Read|Edit|MultiEdit|Write|NotebookEdit|Grep|mcp__.*",
         "hooks": [
           {
             "type": "command",
