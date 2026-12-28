@@ -31,7 +31,7 @@ Tested on (tick OS đã chạy thật):
 
 - **Breaking changes:** <!-- cờ, lệnh, mặc định bị đổi; hoặc N/A -->
 - **New config:** <!-- biến mới trong .env.example; hoặc N/A -->
-- **Machines already set up:** <!-- lệnh cần chạy lại sau git pull, ví dụ .\dot rules; hoặc N/A -->
+- **Machines already set up:** <!-- lệnh cần chạy lại sau git pull, ví dụ .\dot update; hoặc N/A -->
 - **Risks and rollback:** <!-- điều có thể hỏng và cách quay lại; hoặc N/A -->
 
 ## Screenshots

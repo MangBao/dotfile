@@ -27,7 +27,7 @@ Phần dùng chung viết bằng Node (`*.mjs`), chạy giống nhau trên mọi
 
 | | Tính năng | Tóm tắt |
 |:-:|---|---|
-| 🧰 | [**Một lệnh, một `.env`**](#commands) | Mọi việc chạy qua `dot`, mọi secret nằm ở một file mà Git bỏ qua |
+| 🧰 | [**Một lệnh, một `.env`**](#commands) | Gõ `.\dot`, chọn số trong menu. Mọi secret nằm ở một file mà Git bỏ qua |
 | 👥 | [**Nhiều tài khoản Claude**](#accounts) | Cài cho từng `~/.claude-<tên>`, có thể dùng chung lịch sử chat |
 | 🛡️ | [**Guard theo mức**](#policy) | `off`, `light`, `full`: chặn lệnh phá hủy, hỏi trước khi MCP ghi dữ liệu |
 | 🔌 | [**MCP dùng chung**](#mcp) | Google Workspace, Postman, Backlog cho cả ba công cụ |
@@ -72,7 +72,13 @@ cd dotfiles
 bash install.sh --policy=light
 ```
 
-Sau đó đóng và mở lại terminal, chạy `claude` để đăng nhập, rồi `/doctor`.
+Sau đó mở terminal **mới** ở thư mục này và chạy một lệnh, nó hỏi gì thì trả lời nấy:
+
+```powershell
+.\dot update        # macOS, Linux, Git Bash: ./dot update
+```
+
+Lệnh này dẫn bạn điền `.env`, đăng nhập từng tài khoản Claude, chọn MCP và ghép Telegram. Mục nào chưa cần thì Enter hoặc `n` để bỏ qua, chạy lại lúc khác.
 
 - Bỏ `-Policy light` / `--policy=light` nếu không muốn cài [guard](#policy).
 - Bước nào lỗi thì cuối output có mục "Needs manual follow-up".
@@ -116,17 +122,42 @@ Sau đó đóng và mở lại terminal, chạy `claude` để đăng nhập, r�
 
 ## 🧰 Một lệnh, một file `.env`
 
-Mọi việc chạy từ thư mục này bằng `.\dot <lệnh>`. Trên Git Bash, macOS, Linux: `node dot.mjs <lệnh>`. Chạy `.\dot` không kèm gì để xem toàn bộ lệnh.
+Chỉ cần nhớ **một lệnh**. Gõ trong thư mục này rồi chọn số:
+
+```powershell
+.\dot        # macOS, Linux, Git Bash: ./dot
+```
+
+```text
+dotfiles: bạn muốn làm gì?
+  1  Cài đặt hoặc cập nhật máy này             .\dot update
+  2  Xem tình trạng: đã cài gì, còn thiếu gì   .\dot status
+  3  Bật hoặc tắt Telegram                     .\dot telegram
+  4  Thêm MCP (Backlog, Postman, Google)       .\dot mcp
+  5  Đăng nhập lại Google                      .\dot google-login
+  6  Xem .env, điền mục còn trống              .\dot env
+  7  Các tài khoản dùng chung lịch sử chat     .\dot share-history
+  8  Gỡ cài đặt                                .\dot uninstall
+```
+
+Quen rồi thì gõ thẳng lệnh ở cột phải. Lệnh nào cần chọn tài khoản hay server thì tự hiện danh sách; gộp lịch sử và gỡ cài đặt cho xem trước rồi mới hỏi.
+
+<details>
+<summary><b>⌨️ Lệnh nâng cao, dùng trong script</b></summary>
+
+<br>
+
+Có tham số thì lệnh chạy thẳng, không hỏi. Danh sách đầy đủ: `.\dot help`.
 
 | Lệnh | Việc |
 |---|---|
-| `.\dot env` | Tạo `.env` ở gốc repo, hoặc gom `.env` cũ về đó; xem mục nào còn trống |
-| `.\dot rules` | Cài rules, skills, guard `light` cho các tài khoản trong `CLAUDE_ACCOUNTS` |
-| `.\dot mcp --account team --only gdrive` | Cài MCP cho một tài khoản |
-| `.\dot google-login team gdrive` | Đăng nhập lại Google |
-| `.\dot share-history` | Các tài khoản [dùng chung một lịch sử chat](#history) |
-| `.\dot telegram start` (`stop`, `restart`, `status`, `log`) | Cầu nối Telegram chạy ẩn |
+| `.\dot rules --policy full` | Chỉ cài rules, skills, guard. Không ghi mức thì giữ mức đang có, chưa có thì `light` |
+| `.\dot mcp --account team --only gdrive` | Cài MCP cho một tài khoản. Thêm `--remove` để gỡ |
+| `.\dot google-login team gdrive` | Đăng nhập lại một MCP |
+| `.\dot telegram start` (`stop`, `restart`, `status`, `log`) | Điều khiển cầu nối Telegram |
 | `.\dot test` | Chạy toàn bộ test |
+
+</details>
 
 `.env` là file cấu hình và secret duy nhất, Git bỏ qua; mẫu là [`.env.example`](.env.example). Các script `*.mjs` vẫn chạy trực tiếp được.
 
@@ -361,13 +392,14 @@ Không xóa gì: bản gốc còn ở `projects-backup-<thời gian>`. Chạy l�
 | `gmail`, `gdrive`, `gdocs`, `gsheets`, `gslides`, `gcalendar` | Remote chính chủ của Google | [OAuth client tự tạo](#google-oauth), rồi đăng nhập |
 
 ```powershell
-.\dot env                      # tạo .env, rồi điền giá trị
-.\dot mcp --account team       # cài các server đã đủ giá trị; server còn thiếu thì báo và bỏ qua
+.\dot mcp        # chọn tài khoản, chọn server
 ```
+
+Server còn thiếu giá trị trong `.env` thì danh sách ghi rõ thiếu gì. Điền bằng `.\dot env`.
 
 - Google trong Claude Code: script tự mở trình duyệt để đăng nhập, **một lần** cho mỗi server và mỗi tài khoản Claude.
 - Còn lại: `/mcp` trong Claude Code (làm riêng cho từng tài khoản), mục MCP trong Cursor và Antigravity.
-- Google bị thu hồi quyền hoặc bạn đổi mật khẩu thì đăng nhập lại: `.\dot google-login team gdrive`.
+- Google bị thu hồi quyền hoặc bạn đổi mật khẩu thì đăng nhập lại: `.\dot google-login`.
 
 > [!WARNING]
 > Mặc định agent dùng được mọi tool của các server này, kể cả gửi mail, xóa và chia sẻ, theo cơ chế hỏi quyền của từng công cụ.
@@ -465,19 +497,14 @@ Một bot Telegram, một người dùng, nhiều tài khoản Claude. Claude ch
 ### 🚀 Cài lần đầu
 
 1. Telegram: nhắn `/newbot` cho @BotFather, lấy token. Dùng bot riêng, không dùng chung với chương trình khác.
-2. Trong thư mục gốc dotfiles:
-   ```powershell
-   .\dot env                  # tạo .env, rồi điền TELEGRAM_BOT_TOKEN và PROJECTS_ROOT
-   .\dot telegram setup       # cài thư viện
-   .\dot telegram pair        # gửi mã hiện ra cho bot
-   .\dot telegram hooks on    # nối phiên VS Code và terminal
-   .\dot telegram start       # chạy ẩn
-   .\dot telegram autostart on
-   ```
-3. Tắt chế độ ngủ khi cắm điện: `powercfg /change standby-timeout-ac 0`
+2. Chạy `.\dot env`, dán token và chọn thư mục chứa các repo (`PROJECTS_ROOT`).
+3. Chạy `.\dot telegram`. Lệnh này cài thư viện, hiện mã để bạn gửi cho bot, hỏi có nối phiên VS Code và tự chạy cùng Windows không, rồi bật cầu nối.
+4. Tắt chế độ ngủ khi cắm điện: `powercfg /change standby-timeout-ac 0`
 
-- Sau khi sửa `.env` hoặc cập nhật code: `.\dot telegram restart` (ngắt việc đang chạy từ Telegram, nếu có).
-- `autostart on` cho cầu nối chạy ẩn sau khi **đăng nhập** Windows. Khóa màn hình thì vẫn chạy; khởi động lại máy mà chưa đăng nhập thì chưa chạy. Gỡ: `.\dot telegram autostart off`.
+- Bật hoặc tắt về sau: vẫn là `.\dot telegram`.
+- Sau khi sửa `.env`: `.\dot telegram restart` (ngắt việc đang chạy từ Telegram, nếu có).
+- Trên macOS, cầu nối chỉ chạy trong cửa sổ: `./dot telegram run`.
+- Tự chạy cùng Windows (`.\dot telegram autostart on`) là chạy ẩn sau khi **đăng nhập**. Khóa màn hình thì vẫn chạy; khởi động lại máy mà chưa đăng nhập thì chưa chạy. Gỡ: `.\dot telegram autostart off`.
 - Mỗi lúc chỉ chạy được một bản: bản mở sau sẽ tự thoát.
 - Có lỗi: xem `.\dot telegram status` và `.\dot telegram log`.
 
@@ -603,18 +630,21 @@ graphify cluster-only . --no-label
 ## ♻️ Cập nhật máy đã cài
 
 ```powershell
-git pull
-.\dot env                                    # gom .env cũ về gốc, xem mục nào còn trống
-.\dot rules                                  # cập nhật rules, skills, guard light
-.\dot mcp --account me --account team        # cập nhật MCP. Chỉ một server: thêm --only backlog
-.\dot telegram restart                       # nếu máy này chạy cầu nối Telegram
+.\dot update
 ```
 
-Sau đó đóng và mở lại các phiên Claude: phiên đang mở vẫn dùng cấu hình cũ.
+Máy đang dùng bản cũ chưa có lệnh này: chạy `git pull` một lần trước.
 
-- `me`, `team` phải khớp `CLAUDE_ACCOUNTS` trong `.env` của máy đó.
-- `.\dot env` xóa các file `.env` cũ sau khi đã chép đủ giá trị. Giá trị hai bên khác nhau thì nó giữ lại và báo cho bạn.
-- Đang dùng guard `full` thì chạy `.\dot rules --policy full`, nếu không guard sẽ bị thay bằng mức `light`.
+| Bước | Việc |
+|---|---|
+| Code | `git pull`. Không lấy được thì báo và dùng tiếp bản đang có |
+| `.env` | Gom `.env` cũ về gốc rồi xóa file cũ. Hai bên khác giá trị thì giữ lại và báo cho bạn |
+| Rules, skills, guard | Cập nhật cho các tài khoản có trên máy, giữ nguyên mức guard. Chưa có guard thì hỏi |
+| Đăng nhập Claude | Tài khoản nào chưa đăng nhập thì hỏi rồi mở trình duyệt |
+| MCP | Cập nhật Backlog, Postman ở nơi đã cài. MCP của Google giữ nguyên. Có key mà chưa cài thì hỏi |
+| Telegram | Hỏi trước khi khởi động lại, vì việc đang chạy từ Telegram sẽ bị ngắt. Chưa ghép thì hỏi để ghép |
+
+Sau đó đóng và mở lại các phiên Claude: phiên đang mở vẫn dùng cấu hình cũ. Kiểm tra lại bằng `.\dot status`.
 
 <details>
 <summary><b>🐢 Claude phản hồi chậm hoặc tốn RAM</b></summary>
@@ -622,7 +652,7 @@ Sau đó đóng và mở lại các phiên Claude: phiên đang mở vẫn dùng
 <br>
 
 - **Mỗi lần đọc file hay chạy lệnh đều chậm gần 1 giây** trong repo có `task_plan.md`, trên Windows không có Python: do hook của plugin `planning-with-files`. Thêm `"PLANNING_DISABLED": "1"` vào `env` trong `settings.json` của từng tài khoản để tắt các hook đó.
-- **Nhiều tiến trình Node:** mỗi phiên Claude đang mở có MCP server riêng. Đóng các phiên không dùng, và chạy `.\dot mcp --account <tên> --only backlog` để Backlog chỉ cần một tiến trình mỗi phiên.
+- **Nhiều tiến trình Node:** mỗi phiên Claude đang mở có MCP server riêng. Đóng các phiên không dùng, và chạy `.\dot update` để Backlog chỉ cần một tiến trình mỗi phiên.
 
 </details>
 
@@ -630,12 +660,11 @@ Sau đó đóng và mở lại các phiên Claude: phiên đang mở vẫn dùng
 
 ## 🧹 Gỡ cài đặt
 
-Chạy `--dry-run` trước để xem:
-
-```sh
-node uninstall.mjs --dry-run
-node uninstall.mjs [--project <repo1> --project <repo2>] [--skip-global]
+```powershell
+.\dot uninstall        # cho xem trước, đồng ý thì mới gỡ
 ```
+
+Gỡ cả trong repo dự án: `node uninstall.mjs [--project <repo1> --project <repo2>] [--skip-global]`. Thêm `--dry-run` để chỉ xem.
 
 | 🗑️ Gỡ | 📌 Giữ lại |
 |---|---|
