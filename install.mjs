@@ -160,5 +160,5 @@ if (!opt['skip-mcp']) {
 
 step('Done');
 for (const d of dirs) if (exists(path.join(d, backupName))) console.log(`Previous files backed up to ${path.join(d, backupName)}`);
-console.log('Next: open a new terminal, run "claude" and log in, then /doctor.');
+console.log(`Next: open a new terminal in this folder and run ${IS_WIN ? '.\\dot' : './dot'} update. It fills .env, signs in to Claude, adds MCP servers and sets up Telegram.`);
 printManual();

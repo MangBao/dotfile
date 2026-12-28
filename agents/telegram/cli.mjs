@@ -8,6 +8,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomInt } from 'node:crypto';
 import { createBridge, loadState, parseConfig, saveState, telegramApi } from './bridge.mjs';
+import { confirm } from '../../lib/ask.mjs';
 import { LOCAL_ENV, envValues } from '../../lib/env.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -25,7 +26,7 @@ function log(line) {
 
 function readConfig() {
   const values = envValues();
-  if (!values.TELEGRAM_BOT_TOKEN) throw new Error(`Chưa có TELEGRAM_BOT_TOKEN trong ${LOCAL_ENV}. Tạo file bằng: .\\dot env`);
+  if (!values.TELEGRAM_BOT_TOKEN) throw new Error(`Chưa có TELEGRAM_BOT_TOKEN trong ${LOCAL_ENV}. Điền bằng: .\\dot env`);
   const config = parseConfig(values, homedir());
   if (!existsSync(config.root)) throw new Error(`PROJECTS_ROOT không tồn tại: ${config.root}`);
   for (const [name, dir] of Object.entries(config.accounts)) if (!existsSync(dir)) throw new Error(`Tài khoản ${name}: không thấy ${dir}`);
@@ -128,12 +129,19 @@ function writeHiddenStarter(file) {
   writeFileSync(file, `\ufeffCreateObject("WScript.Shell").Run "${q(process.execPath)} ${q(join(here, 'cli.mjs'))} run", 0, False\r\n`, 'utf16le');
 }
 
+// Whether node_modules holds what package-lock.json asks for: an update may have changed it.
+function librariesReady() {
+  const packages = file => { try { return JSON.parse(readFileSync(join(here, file), 'utf8')).packages; } catch { return null; } };
+  const want = packages('package-lock.json'), have = packages('node_modules/.package-lock.json');
+  return Boolean(have) && Object.entries(want).every(([k, p]) => !k || (have[k] ? have[k].version === p.version : p.optional || p.peer));
+}
+
 async function start() {
   needInstance();
   if (await contact()) { console.log('Cầu nối đang chạy sẵn.'); return; }
   readConfig();
   if (!loadState(statePath).ownerId) throw new Error('Chưa ghép Telegram. Chạy: .\\dot telegram pair');
-  if (!existsSync(join(here, 'node_modules'))) throw new Error('Chưa cài thư viện. Chạy: .\\dot telegram setup');
+  if (!librariesReady()) setup();
   if (process.platform === 'win32') {
     const file = join(local, 'start.vbs');
     writeHiddenStarter(file);
@@ -156,10 +164,41 @@ async function stop() {
   console.log('Đã dừng cầu nối.');
 }
 
-async function status() {
+// "dot telegram": does the steps that are still missing, then starts; offers to stop a running bridge.
+async function toggle() {
   needInstance();
+  if (await contact()) {
+    await status();
+    if (await confirm('Tắt cầu nối? Việc đang chạy từ Telegram sẽ bị ngắt.', false)) await stop();
+    return;
+  }
+  readConfig();
+  if (!librariesReady()) setup();
+  if (!loadState(statePath).ownerId) {
+    await pair();
+    if (await confirm('\nCâu hỏi và xin quyền của phiên VS Code, terminal cũng gửi qua Telegram?')) hooks('on');
+    if (process.platform === 'win32' && await confirm('Tự chạy khi bạn đăng nhập Windows?')) autostart('on');
+  }
+  await start();
+}
+
+// After an update: a running bridge still has the old code. On a new machine: offers the first setup.
+async function refresh() {
+  if (!INSTANCE || !await contact()) {
+    const waiting = INSTANCE && envValues().TELEGRAM_BOT_TOKEN && !loadState(statePath).ownerId;
+    if (waiting && await confirm('Đã có token nhưng chưa ghép với điện thoại. Ghép và bật luôn?')) await toggle();
+    else console.log(`Cầu nối không chạy${INSTANCE ? '. Bật: .\\dot telegram' : ''}`);
+    return;
+  }
+  if (!await confirm('Khởi động lại cầu nối để dùng bản mới? Việc đang chạy từ Telegram sẽ bị ngắt.')) { console.log('Cầu nối vẫn chạy bản cũ. Khi rảnh, chạy: .\\dot telegram restart'); return; }
+  await stop();
+  await start();
+}
+
+async function status() {
+  if (!INSTANCE) { console.log('➖ Trên macOS, cầu nối chỉ chạy trong cửa sổ: ./dot telegram run'); return; }
   const on = await contact();
-  console.log(on ? '🟢 Cầu nối đang chạy.' : '⚪ Cầu nối không chạy. Bật: .\\dot telegram start');
+  console.log(on ? '🟢 Cầu nối đang chạy.' : '⚪ Cầu nối không chạy. Bật: .\\dot telegram');
   const values = envValues();
   console.log(`Token: ${values.TELEGRAM_BOT_TOKEN ? 'có' : 'chưa có'}. Ghép Telegram: ${loadState(statePath).ownerId ? 'rồi' : 'chưa'}. Thư viện: ${existsSync(join(here, 'node_modules')) ? 'đã cài' : 'chưa cài'}.`);
 }
@@ -217,7 +256,9 @@ function hooks(mode) {
 
 const [cmd, arg] = process.argv.slice(2);
 try {
-  if (cmd === 'pair') await pair();
+  if (!cmd) await toggle();
+  else if (cmd === 'refresh') await refresh();
+  else if (cmd === 'pair') await pair();
   else if (cmd === 'run') await run();
   else if (cmd === 'start') await start();
   else if (cmd === 'stop') await stop();
