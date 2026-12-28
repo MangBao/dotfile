@@ -75,6 +75,18 @@ if (!opt.remove) {
   for (const [vars, list] of missing) manual.push(`skipped ${list.join(', ')}: fill ${vars} in ${LOCAL_ENV}, then re-run node install-mcp.mjs`);
 }
 
+// npx packages are installed once in .local/mcp, so that with-env.mjs can run them without npx
+for (const name of dry ? [] : Object.keys(ready).filter(n => all[n].command === 'npx')) {
+  const spec = all[name].args.at(-1), at = spec.lastIndexOf('@'), dir = path.join(LOCAL_DIR, 'mcp');
+  const have = readText(path.join(dir, 'node_modules', spec.slice(0, at), 'package.json'));
+  if (have && JSON.parse(have).version === spec.slice(at + 1)) continue;
+  step(`Install ${spec}`);
+  fs.mkdirSync(dir, { recursive: true });
+  if (run('npm', ['install', '--prefix', dir, '--silent', '--no-audit', '--no-fund', '--save-exact', spec]).status !== 0) {
+    manual.push(`npm install ${spec} failed: ${name} still works through npx, with more processes. Re-run to try again`);
+  }
+}
+
 // ---------------------------------------------------------------- Claude Code (through its CLI)
 async function installClaude(dir) {
   step(`Claude Code MCP: ${dir}`);

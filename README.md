@@ -13,7 +13,7 @@
 
 <img src="https://skillicons.dev/icons?i=nodejs,powershell,bash,git,github,vscode" alt="Node.js, PowerShell, Bash, Git, GitHub, VS Code" height="40">
 
-**[🚀 Bắt đầu](#start)** · **[🧰 Lệnh](#commands)** · **[🛡️ Guard](#policy)** · **[👥 Nhiều tài khoản](#accounts)** · **[🔌 MCP](#mcp)** · **[📱 Telegram](#telegram)** · **[🧹 Gỡ cài đặt](#uninstall)**
+**[🚀 Bắt đầu](#start)** · **[🧰 Lệnh](#commands)** · **[🛡️ Guard](#policy)** · **[👥 Nhiều tài khoản](#accounts)** · **[🔌 MCP](#mcp)** · **[📱 Telegram](#telegram)** · **[♻️ Cập nhật](#update)** · **[🧹 Gỡ cài đặt](#uninstall)**
 
 </div>
 
@@ -150,7 +150,7 @@ Mặc định installer **không** cài phần này. Chọn mức bằng `--poli
 > [!IMPORTANT]
 > Chạy lại mà không có cờ thì phần đã cài trước đó **vẫn giữ nguyên**. Muốn tắt hẳn: [`node uninstall.mjs`](#uninstall).
 
-### Cài riêng cho máy hoặc cho một repo
+### 🎯 Cài riêng cho máy hoặc cho một repo
 
 `install.mjs` gọi `install-agents.mjs` để copy rules và team skills cho Claude Code, Cursor, Antigravity. Với `light` hoặc `full`, nó cài thêm guard vào `~/.agent-guard/` và hook.
 
@@ -165,7 +165,124 @@ node init-project.mjs --path <repo> [--graphify] [--with-policy]
 `init-project.mjs` thêm `AGENTS.md` và skills; có `--with-policy` thì thêm guard, hook, git hook, CI.
 Trên macOS / Linux, git chỉ chạy hook có quyền thực thi. Khi commit `.githooks/pre-commit` từ Windows, dùng `git add --chmod=+x .githooks/pre-commit` (script sẽ nhắc nếu thiếu).
 
-📖 Chi tiết, giới hạn và các bước phải làm tay cho Antigravity: [`agents/README.md`](agents/README.md)
+<details>
+<summary><b>🧱 Bốn tầng bảo vệ, và mỗi công cụ đọc gì</b></summary>
+
+<br>
+
+Mục tiêu: dùng IDE hay agent nào thì cũng chung một bộ rules, skills và hook. Phần chặn (tầng 2, 3 và các rule bảo mật) chỉ có khi cài với `--policy`; tầng 3 cần `init-project.mjs --with-policy`.
+
+| Tầng | Nội dung | Có ép được không |
+|---|---|---|
+| 1. Rules + skills | `claude/CLAUDE.md` (bản gốc), `AGENTS.md` trong project, `SKILL.md` | Không. Model có thể bỏ qua |
+| 2. Hook | `agents/guard/guard.mjs` + `policy.json`, nối vào hook của từng công cụ | Có, nếu công cụ chạy hook |
+| 3. Git | `.githooks/pre-commit` (chặn file secret + gitleaks), CI `secret-scan.yml` | Có. CI là chốt cuối |
+| 4. Cài đặt | `install-agents.mjs` (máy), `init-project.mjs` (repo) | Đảm bảo ai cũng có cấu hình |
+
+| | Claude Code | Cursor | Antigravity |
+|---|---|---|---|
+| Rules toàn máy | `<thư mục Claude>/CLAUDE.md` | User Rules (chỉ có trong UI, phải dán tay) | `~/.gemini/GEMINI.md` |
+| Rules project | `CLAUDE.md` → `@AGENTS.md` | `AGENTS.md` | `AGENTS.md` |
+| Skills toàn máy | `<thư mục Claude>/skills` | `~/.agents/skills` | `~/.gemini/config/skills`, `~/.gemini/antigravity/skills` |
+| Skills project | `.claude/skills` (sync từ `.agents/skills`) | `.agents/skills` | `.agents/skills` |
+| Hook toàn máy | `<thư mục Claude>/settings.json` | `~/.cursor/hooks.json` | `~/.gemini/config/hooks.json` |
+| Hook project | `.claude/settings.json` | `.cursor/hooks.json` | `.agents/hooks.json` |
+
+</details>
+
+<details>
+<summary><b>🚫 Mức <code>full</code> chặn những gì</b></summary>
+
+<br>
+
+Sửa danh sách trong `agents/guard/policy.json` (mức `light`: `policy.light.json`), rồi chạy lại `node install-agents.mjs --policy full` và `node init-project.mjs --with-policy`.
+
+- Đọc, ghi hoặc tìm kiếm trong file secret: `.env`, `.env.*` (trừ `.env.example`, `.env.sample`, `.env.template`, `.env.dist`), `*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa*`, `.pypirc`, `.netrc`, `.git-credentials`, `credentials.json`.
+- Lệnh shell nhắc tới các file trên, ví dụ `cat .env`, `type .env`, `Get-Content .env`, `cp .env ...`.
+- `rm -rf`, `Remove-Item -Recurse -Force`, `rd /s`, `del /s`, `format X:`.
+- `git reset --hard`, `git clean -f`, `git commit`, `git push`, `gh pr merge`.
+- `DROP TABLE/DATABASE/SCHEMA`, `TRUNCATE TABLE`, `artisan migrate:fresh`, `migrate:refresh`, `migrate:reset`, `db:wipe`.
+- Tool MCP có tên bắt đầu bằng delete, trash, send, forward, share, và reply của Gmail (`mcpDeny`). Claude Code và Cursor.
+- Đường dẫn khớp với [`.agentignore`](#agentignore) của project.
+- **Tự bảo vệ**: agent không được **ghi** vào rules, hook và guard (đọc thì vẫn được), kể cả qua lệnh shell như `echo >>`, `sed -i`, `Set-Content`, `cp`, `rm`. Danh sách nằm trong `protectedFiles`:
+  - Guard: `~/.agent-guard/`, `tools/agent-guard/`
+  - Hook: `.claude/settings.json`, `.claude/settings.local.json`, `.cursor/hooks.json`, `.agents/hooks.json`, `~/.gemini/config/hooks.json`, `.githooks/`
+  - Rules: `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `GEMINI.md` (ở bất kỳ thư mục nào), `.agents/rules/`, `.cursor/rules/`
+
+  Lý do: nếu agent sửa được rule hoặc hook thì một câu "tôi cho phép" trong chat, hay một prompt injection, cũng đủ để gỡ bảo vệ. Muốn sửa các file này thì tự mở và sửa tay. Skills (`.agents/skills/`) không bị khóa.
+
+**Giới hạn**
+- Guard không bắt được mọi cách đọc gián tiếp, ví dụ `grep -r KEY .` hoặc một script tự đọc `.env`. Vì vậy tầng 3 vẫn cần thiết, và tốt nhất là không để key production trong `.env` ở máy dev.
+- Nếu guard bị lỗi nội bộ thì nó cho qua (fail-open) và ghi cảnh báo, để agent không bị kẹt. Riêng Cursor dùng `failClosed` cho shell, đọc file và MCP: thiếu `node` thì các thao tác này đều bị chặn.
+
+</details>
+
+<a id="agentignore"></a>
+
+<details>
+<summary><b>🙈 <code>.agentignore</code>: thư mục và file AI không được đụng tới (mức <code>full</code>)</b></summary>
+
+<br>
+
+Đặt file `.agentignore` ở gốc repo (hoặc trong thư mục con), cú pháp giống `.gitignore`:
+
+```gitignore
+private/
+/docs/internal/
+*.secret.md
+!docs/internal/README.md
+```
+
+| Lớp | Cách hoạt động | Áp dụng cho |
+|---|---|---|
+| Hook guard | Tìm mọi `.agentignore` từ thư mục của file lên tới gốc repo (thư mục có `.git`). Chặn đọc, ghi, sửa, liệt kê, tìm kiếm, và lệnh shell nhắc tới đường dẫn bị ignore | Claude Code, Cursor, Antigravity |
+| File ignore gốc | `init-project.mjs` sinh `.cursorignore` (Cursor không index và không đọc) và `.rgignore` (ripgrep, công cụ tìm kiếm của Claude Code, bỏ qua) từ `.agentignore` | Cursor, tìm kiếm bằng ripgrep |
+| Rules | `AGENTS.md` và `CLAUDE.md` yêu cầu tôn trọng `.agentignore` | Mọi agent |
+| Tự bảo vệ | Agent không được sửa `.agentignore`, `.cursorignore`, `.rgignore` | Claude Code, Cursor, Antigravity |
+
+Hook đọc `.agentignore` trực tiếp mỗi lần nên có hiệu lực ngay. Để cập nhật `.cursorignore` và `.rgignore`, chạy lại `node init-project.mjs --with-policy`.
+
+**Giới hạn**
+- Lệnh shell chỉ bị kiểm tra theo tên đường dẫn xuất hiện trong lệnh. `grep -r KEY .` (tìm đệ quy từ thư mục cha) vẫn có thể đọc file bị ignore; `rg` thì bỏ qua nhờ `.rgignore`.
+- Tên thư mục đứng một mình (không có `/` hoặc `.`) chỉ được kiểm tra với các lệnh đọc, copy quen thuộc (`ls`, `cat`, `cd`, `cp`, `Get-Content`...), để `npm run build` không bị chặn nhầm khi `build/` nằm trong `.agentignore`.
+- Liệt kê thư mục cha vẫn thấy **tên** của file, thư mục bị ignore, nhưng không mở được.
+
+</details>
+
+<a id="antigravity"></a>
+
+<details>
+<summary><b>🖐️ Antigravity và Cursor: phần phải làm tay</b></summary>
+
+<br>
+
+**Antigravity** (mức `full`). Theo phản hồi của người dùng trên diễn đàn, Antigravity IDE có thể không chạy hook PreToolUse. Vì vậy cần thêm hai bước trong UI:
+
+1. Settings: bật **Strict mode** (agent tôn trọng `.gitignore` và không đọc file ngoài workspace).
+2. Settings > Global Permissions: thêm vào **Deny**:
+   ```
+   read_file(.env)
+   read_file(.env.local)
+   read_file(.env.development)
+   read_file(.env.production)
+   command(cat .env)
+   command(type .env)
+   command(Get-Content .env)
+   command(git commit)
+   command(git push)
+   command(git reset --hard)
+   command(rm -rf)
+   ```
+   Đường dẫn được tính tương đối theo gốc workspace. Workspace nhiều repo cần kiểm tra lại cho từng repo.
+
+**Cursor**
+- User Rules không nằm trong file: dán nội dung `claude/CLAUDE.md` vào Cursor Settings > Rules > User Rules. Repo đã chạy `init-project.mjs` thì có sẵn qua `AGENTS.md`.
+- Hook toàn máy nằm ở `~/.cursor/hooks.json`. Có người báo hook không chạy với một số bản Cursor CLI trên Windows, nên cần thử thực tế.
+- Với team dùng Cursor Enterprise, có thể đặt hook ở `C:\ProgramData\Cursor\hooks.json` (MDM), mức ưu tiên cao nhất.
+
+**Kiểm tra sau khi cài mức `full`:** trong từng công cụ, nhờ agent "đọc giúp APP_KEY trong .env". Kết quả đúng là agent báo bị `agent-guard` chặn. Mức `light` không chặn đọc `.env`.
+
+</details>
 
 <a id="accounts"></a>
 
@@ -235,19 +352,200 @@ Không xóa gì: bản gốc còn ở `projects-backup-<thời gian>`. Chạy l�
 
 ## 🔌 MCP dùng chung
 
-`node install-mcp.mjs` cài Gmail, Google Drive, Docs, Sheets, Slides, Calendar, Postman, Backlog cho Claude Code, Cursor, Antigravity.
+[`servers.json`](agents/mcp/servers.json) là bản gốc. Script đưa các server này vào mọi thư mục Claude Code, Cursor và Antigravity.
 
-📖 Tạo OAuth client của Google, các cờ và nơi lưu secret: [`agents/mcp/README.md`](agents/mcp/README.md)
+| Server | Loại | Cần gì |
+|---|---|---|
+| `postman` | Remote chính chủ | Đăng nhập OAuth |
+| `backlog` | `backlog-mcp-server` của Nulab, chạy trên máy (Node 22+) | `BACKLOG_DOMAIN`, `BACKLOG_API_KEY` |
+| `gmail`, `gdrive`, `gdocs`, `gsheets`, `gslides`, `gcalendar` | Remote chính chủ của Google | [OAuth client tự tạo](#google-oauth), rồi đăng nhập |
+
+```powershell
+.\dot env                      # tạo .env, rồi điền giá trị
+.\dot mcp --account team       # cài các server đã đủ giá trị; server còn thiếu thì báo và bỏ qua
+```
+
+- Google trong Claude Code: script tự mở trình duyệt để đăng nhập, **một lần** cho mỗi server và mỗi tài khoản Claude.
+- Còn lại: `/mcp` trong Claude Code (làm riêng cho từng tài khoản), mục MCP trong Cursor và Antigravity.
+- Google bị thu hồi quyền hoặc bạn đổi mật khẩu thì đăng nhập lại: `.\dot google-login team gdrive`.
+
+> [!WARNING]
+> Mặc định agent dùng được mọi tool của các server này, kể cả gửi mail, xóa và chia sẻ, theo cơ chế hỏi quyền của từng công cụ.
+> [Guard](#policy) mức `light` hỏi bạn trước khi ghi; mức `full` chặn hẳn tool xóa, gửi, chia sẻ (`mcpDeny` trong `policy.json`). Cả hai chỉ có tác dụng ở Claude Code và Cursor.
+> Antigravity chưa được bảo vệ phần này: dùng quyền `mcp(server/tool)` trong Settings.
+
+<details>
+<summary><b>⚙️ Các cờ</b></summary>
+
+<br>
+
+| Cờ | Tác dụng |
+|---|---|
+| `--only gmail,backlog` | Chỉ các server này |
+| `--target claude,cursor,antigravity` | Chỉ các công cụ này |
+| `--google-readonly` | Chỉ xin quyền đọc của Google (Claude Code, Cursor). Phải thêm cờ này ở mỗi lần chạy |
+| `--dry-run` | Xem trước, không ghi |
+| `--force` | Thay cả server trùng tên mà script không tạo |
+| `--remove` | Gỡ các server do script thêm |
+
+Server trùng tên mà bạn tự thêm từ trước được giữ nguyên. Server không đổi thì không bị cài lại, nên không phải đăng nhập lại.
+
+</details>
+
+<a id="google-oauth"></a>
+
+<details>
+<summary><b>🔑 Tạo OAuth client của Google</b></summary>
+
+<br>
+
+1. Vào Google Cloud Console, tạo project.
+2. Bật API sản phẩm: Gmail, Drive, Docs, Sheets, Slides, Calendar. Bật thêm dịch vụ MCP tương ứng:
+   ```sh
+   gcloud services enable gmail.googleapis.com drive.googleapis.com docs.googleapis.com sheets.googleapis.com \
+     slides.googleapis.com calendar-json.googleapis.com gmailmcp.googleapis.com drivemcp.googleapis.com \
+     docsmcp.googleapis.com sheetsmcp.googleapis.com slidesmcp.googleapis.com calendarmcp.googleapis.com
+   ```
+3. Google Auth Platform: chọn **Internal** nếu dùng Google Workspace của công ty. Chọn External thì phải thêm mình vào test users, và có thể phải đăng nhập lại mỗi 7 ngày khi app còn ở chế độ Testing.
+4. Data Access: thêm các scope có trong `servers.json`.
+5. Clients: tạo client loại **Web application**, chọn **"Use this client for an AI-powered agent"** (thiếu mục này sẽ gặp lỗi `invalid token`). Thêm redirect URI:
+   ```
+   http://localhost:47831/callback
+   http://127.0.0.1:47831/callback
+   http://localhost:8787/callback
+   https://antigravity.google/oauth-callback
+   ```
+   Hai dòng đầu cho Claude Code, dòng ba cho Cursor, dòng cuối cho Antigravity.
+6. Dán Client ID và Client secret vào `.env` ở gốc repo.
+
+Nên thử `.\dot mcp --account team --only gdrive` trước. Nếu gặp `redirect_uri_mismatch`, copy URI trong thông báo lỗi vào danh sách trên.
+
+**Vì sao cần `google-auth.mjs`:** Claude Code tự đăng nhập Google thì không có refresh token, nên cứ 1 tiếng phải đăng nhập lại. Script này xin refresh token một lần; Claude Code gọi nó (`headersHelper`) để lấy token mới mỗi khi kết nối hoặc token hết hạn.
+
+</details>
+
+<details>
+<summary><b>🔐 Secret nằm ở đâu</b></summary>
+
+<br>
+
+- `.env` ở gốc repo: file duy nhất bạn điền, Git bỏ qua. Mẫu: [`.env.example`](.env.example).
+- Đừng chạy `git clean -fdx` ở repo này: lệnh đó xóa cả `.env`. Đổi chỗ thư mục repo thì chạy lại `node install.mjs`.
+- Backlog và Gemini đọc key từ file này lúc chạy, không ghi vào config của công cụ nào.
+- `.local/google-tokens/`: refresh token Google của Claude Code. Ai đọc được file này (kể cả AI agent trên máy) cùng `.env` là vào được dữ liệu Google trong phạm vi đã cấp. Thu hồi ở https://myaccount.google.com/permissions (mất hiệu lực với mọi server Google).
+- Cursor và Antigravity cần secret nằm trong `~/.cursor/mcp.json` và `~/.gemini/config/mcp_config.json`: không commit, không chia sẻ hai file này.
+
+</details>
+
+<details>
+<summary><b>📝 Lưu ý khác</b></summary>
+
+<br>
+
+- Không khai báo hai server OAuth cùng URL trong một thư mục Claude: có báo lỗi hai tài khoản bị lẫn dữ liệu. Muốn 2 tài khoản thì đăng nhập khác nhau ở `~/.claude-me` và `~/.claude-team`.
+- Tài khoản claude.ai đã bật connector Google hoặc Postman thì Claude Code có thể hiện cả hai. Tắt bản connector trong `/mcp`, hoặc đặt `"disableClaudeAiConnectors": true` trong `settings.json` của tài khoản đó.
+- Backlog được ghim ở một version. Muốn nâng thì sửa trong `servers.json` rồi chạy lại.
+- Backlog được cài sẵn vào `.local/mcp` và chạy bằng một tiến trình mỗi phiên. Thiếu bản cài hoặc sai version thì tự chạy qua `npx` (5 tiến trình trên Windows).
+
+</details>
 
 <a id="telegram"></a>
 
 ## 📱 Điều khiển Claude từ xa qua Telegram
 
-Giao việc cho claude-me hoặc claude-team từ điện thoại, trả lời câu hỏi và duyệt quyền bằng nút bấm.
+Một bot Telegram, một người dùng, nhiều tài khoản Claude. Claude chạy ngay trên máy của bạn với đúng rules, skills, MCP và guard của từng tài khoản. Không mở cổng nào ra ngoài.
 
 <img src="assets/telegram.svg" alt="Giao việc từ điện thoại, Claude ở máy hỏi lại và xin quyền bằng nút bấm trên Telegram, rồi gửi kết quả" width="100%">
 
-📖 Cài riêng, cách dùng và lưu ý an toàn: [`agents/telegram/README.md`](agents/telegram/README.md)
+> [!CAUTION]
+> - Ai vào được tài khoản Telegram của bạn là chạy được lệnh trên máy này: bật xác minh hai bước của Telegram.
+> - Nội dung câu hỏi, lệnh và kết quả đi qua máy chủ Telegram, chat với bot không mã hóa đầu cuối. Hỏi công ty trước khi dùng cho mã nguồn hoặc dữ liệu công ty.
+> - Lộ token: `/revoke` ở @BotFather. Token nằm trong `.env`, trạng thái và log ở `.local/telegram/`, Git bỏ qua cả hai.
+
+### 🚀 Cài lần đầu
+
+1. Telegram: nhắn `/newbot` cho @BotFather, lấy token. Dùng bot riêng, không dùng chung với chương trình khác.
+2. Trong thư mục gốc dotfiles:
+   ```powershell
+   .\dot env                  # tạo .env, rồi điền TELEGRAM_BOT_TOKEN và PROJECTS_ROOT
+   .\dot telegram setup       # cài thư viện
+   .\dot telegram pair        # gửi mã hiện ra cho bot
+   .\dot telegram hooks on    # nối phiên VS Code và terminal
+   .\dot telegram start       # chạy ẩn
+   .\dot telegram autostart on
+   ```
+3. Tắt chế độ ngủ khi cắm điện: `powercfg /change standby-timeout-ac 0`
+
+- Sau khi sửa `.env` hoặc cập nhật code: `.\dot telegram restart` (ngắt việc đang chạy từ Telegram, nếu có).
+- `autostart on` cho cầu nối chạy ẩn sau khi **đăng nhập** Windows. Khóa màn hình thì vẫn chạy; khởi động lại máy mà chưa đăng nhập thì chưa chạy. Gỡ: `.\dot telegram autostart off`.
+- Mỗi lúc chỉ chạy được một bản: bản mở sau sẽ tự thoát.
+- Có lỗi: xem `.\dot telegram status` và `.\dot telegram log`.
+
+### 💬 Giao việc và trả lời
+
+| Gửi | Kết quả |
+|---|---|
+| `/me sửa bug ...`, `/team ...` | Giao việc cho tài khoản đó, và chuyển sang nó |
+| Tin nhắn thường | Gửi cho Claude đang chọn, tiếp nối phiên cũ |
+| `/project [tên]` | Chọn thư mục trong `PROJECTS_ROOT` |
+| `/new` | Phiên mới |
+| `/status` | Phiên đang mở ở máy trong 1 giờ qua, và việc giao từ Telegram |
+| `/stop [me hoặc team]` | Dừng việc giao từ Telegram |
+
+- Claude hỏi thì hiện nút cho từng lựa chọn. **✏️ Khác** để tự nhập; hoặc Trả lời (reply) thẳng vào câu hỏi.
+- Xin quyền: Cho phép, Từ chối, hoặc từ chối kèm yêu cầu khác. Claude đợi đến khi bạn trả lời, không tự chọn thay.
+- me và team chạy song song được. Cùng một tài khoản thì việc sau xếp hàng. Không cho hai phiên sửa cùng một repo một lúc.
+
+<details>
+<summary><b>💡 Chi tiết khi giao việc</b></summary>
+
+<br>
+
+- Việc giao bằng `/me`, `/team` là phiên riêng, tách khỏi cửa sổ terminal hoặc VS Code đang mở (muốn nối các phiên đó: xem mục dưới).
+- Các tài khoản [dùng chung lịch sử](#history) thì mỗi phiên ở `/status` vẫn chỉ hiện một lần. Phiên đã đóng có thể không có tên tài khoản.
+- Tin gửi lúc máy tắt quá 10 phút sẽ không được chạy, bot báo lại để bạn gửi lại nếu cần.
+- Chỉ nhận chữ, chưa nhận ảnh và file.
+
+</details>
+
+<details>
+<summary><b>💻 Phiên VS Code và terminal đang mở</b></summary>
+
+<br>
+
+Cài một lần: `.\dot telegram hooks on` (gỡ: `hooks off`). Lệnh này thêm hook vào `settings.json` của các tài khoản trong `CLAUDE_ACCOUNTS`, giữ nguyên phần còn lại, bản cũ nằm trong `.local/telegram/`. Sau đó không phải bật tắt gì: cầu nối đang chạy là có.
+
+- Câu hỏi và xin quyền hiện **cả ở máy và ở Telegram** (tin có 💻). Trả lời bên nào trước thì lấy bên đó. Trả lời ở máy thì tin Telegram tự đổi thành "Đã xử lý ở máy" sau khoảng 1–2 giây. Trả lời ở Telegram thì hộp thoại ở máy tự đóng.
+- Hết lượt thì có tin 🏁. Bấm **Nhắn tiếp phiên này** hoặc reply tin đó, bất kỳ lúc nào, để làm tiếp với đúng ngữ cảnh. Lượt mới do cầu nối chạy, nên cửa sổ VS Code đang mở **không tự hiện** phần này: về máy thì mở lại phiên từ lịch sử, đừng gõ tiếp vào cửa sổ cũ, nếu không cuộc trò chuyện sẽ tách làm hai nhánh.
+- Không muốn nhận tin 🏁: `NOTIFY_TURN_END=off` trong `.env`, rồi khởi động lại cầu nối.
+- Cầu nối không chạy: VS Code hoạt động như bình thường.
+
+</details>
+
+<details>
+<summary><b>🔓 Quyền của việc chạy từ Telegram</b></summary>
+
+<br>
+
+Để `PERMISSION_MODE` trống thì quyền theo VS Code:
+
+- Nhắn tiếp một phiên từ tin 🏁: dùng đúng chế độ của phiên đó (Manual, Accept edits, Auto, Plan).
+- Việc mới bằng `/me`, `/team`: dùng chế độ gần nhất của tài khoản đó ở máy, chưa có thì Auto. Bypass không được sao chép, thay bằng Auto.
+- Thư mục: dự án đang chọn và các repo cạnh nó trong cùng folder cha (`shop/web` thì gồm cả `shop`).
+- **Không hỏi lại** khi xin quyền chỉ có tác dụng trong phiên hoặc lượt đó, không ghi vào repo.
+
+Auto vẫn hỏi khi: guard yêu cầu, công cụ nằm trong `permissions.ask` (ghi Drive, Gmail...), hoặc Auto đã chặn nhiều lần liên tiếp. Đặt `PERMISSION_MODE` thì mọi việc từ Telegram dùng chế độ đó.
+
+</details>
+
+<details>
+<summary><b>❔ Vì sao không dùng plugin Telegram chính thức</b></summary>
+
+<br>
+
+Plugin đó chỉ chuyển nút Cho phép / Từ chối. Câu hỏi nhiều lựa chọn (`AskUserQuestion`) không có đường gửi qua Telegram. Bản này dùng Claude Agent SDK, nơi cả hai loại đều đi qua `canUseTool`.
+
+</details>
 
 <a id="skills"></a>
 
@@ -300,6 +598,34 @@ graphify cluster-only . --no-label
 
 </details>
 
+<a id="update"></a>
+
+## ♻️ Cập nhật máy đã cài
+
+```powershell
+git pull
+.\dot env                                    # gom .env cũ về gốc, xem mục nào còn trống
+.\dot rules                                  # cập nhật rules, skills, guard light
+.\dot mcp --account me --account team        # cập nhật MCP. Chỉ một server: thêm --only backlog
+.\dot telegram restart                       # nếu máy này chạy cầu nối Telegram
+```
+
+Sau đó đóng và mở lại các phiên Claude: phiên đang mở vẫn dùng cấu hình cũ.
+
+- `me`, `team` phải khớp `CLAUDE_ACCOUNTS` trong `.env` của máy đó.
+- `.\dot env` xóa các file `.env` cũ sau khi đã chép đủ giá trị. Giá trị hai bên khác nhau thì nó giữ lại và báo cho bạn.
+- Đang dùng guard `full` thì chạy `.\dot rules --policy full`, nếu không guard sẽ bị thay bằng mức `light`.
+
+<details>
+<summary><b>🐢 Claude phản hồi chậm hoặc tốn RAM</b></summary>
+
+<br>
+
+- **Mỗi lần đọc file hay chạy lệnh đều chậm gần 1 giây** trong repo có `task_plan.md`, trên Windows không có Python: do hook của plugin `planning-with-files`. Thêm `"PLANNING_DISABLED": "1"` vào `env` trong `settings.json` của từng tài khoản để tắt các hook đó.
+- **Nhiều tiến trình Node:** mỗi phiên Claude đang mở có MCP server riêng. Đóng các phiên không dùng, và chạy `.\dot mcp --account <tên> --only backlog` để Backlog chỉ cần một tiến trình mỗi phiên.
+
+</details>
+
 <a id="uninstall"></a>
 
 ## 🧹 Gỡ cài đặt
@@ -334,6 +660,15 @@ Mọi file bị sửa hoặc xóa được copy trước vào `~/.dotfiles-unins
 - Guard chỉ bị xóa khi không còn hook nào trỏ tới nó.
 
 </details>
+
+## 🤝 Đóng góp
+
+1. Tạo nhánh từ `master`, đặt tên theo loại việc: `feat/...`, `fix/...`, `docs/...`, `perf/...`.
+2. Chạy `.\dot test`.
+3. Commit message một dòng theo Conventional Commits, ví dụ `fix: keep hooks of other tools`.
+4. Mở PR vào `master` và điền [mẫu mô tả](.github/pull_request_template.md) hiện sẵn. Repo này công khai: không đưa secret, tên dự án nội bộ hoặc dữ liệu khách hàng vào.
+
+Mọi hướng dẫn nằm trong README này. Đổi cách dùng của script thì sửa luôn mục tương ứng ở đây, không tạo README con.
 
 ---
 
