@@ -21,3 +21,13 @@ Register-ArgumentCompleter -Native -CommandName terraform -ScriptBlock {
     }
     Remove-Item Env:\COMP_LINE
 }
+
+# Mở VS Code bằng từng tài khoản Claude (mỗi tài khoản một thư mục cấu hình)
+function code-me {
+    $env:CLAUDE_CONFIG_DIR = "$HOME\.claude-me"
+    code -n @args
+}
+function code-team {
+    $env:CLAUDE_CONFIG_DIR = "$HOME\.claude-team"
+    code -n @args
+}

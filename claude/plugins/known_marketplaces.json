@@ -31,14 +31,6 @@
     "installLocation": "{{HOME_JSON}}\\.claude\\plugins\\marketplaces\\cc-safety-net-dev",
     "lastUpdated": "2026-11-16T03:20:35.246Z"
   },
-  "codex-attachment-manager": {
-    "source": {
-      "source": "github",
-      "repo": "chipfighter/framekeeper"
-    },
-    "installLocation": "{{HOME_JSON}}\\.claude\\plugins\\marketplaces\\codex-attachment-manager",
-    "lastUpdated": "2026-11-16T03:22:59.293Z"
-  },
   "aiguide": {
     "source": {
       "source": "github",

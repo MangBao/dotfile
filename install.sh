@@ -2,7 +2,8 @@
 # Set up a macOS or Linux machine for Claude Code: apps (Homebrew / apt), Python via uv, graphify,
 # Claude Code, then the shared part (install.mjs: Claude Code config, plugins, agent policy).
 # Safe to re-run. Windows: use install.ps1 instead.
-#   bash install.sh [--skip-apps] [--skip-plugins] [--skip-agents]
+#   bash install.sh [--skip-apps] [--skip-plugins] [--skip-agents] [--skip-mcp] [--policy=light|full]
+#   --policy=light  only block rm -rf, git reset --hard, DROP / TRUNCATE; full (or --with-policy): everything. Default off.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")" && pwd)"
@@ -11,7 +12,7 @@ node_args=()
 for a in "$@"; do
   case "$a" in
     --skip-apps) skip_apps=1 ;;
-    --skip-plugins | --skip-agents) node_args+=("$a") ;;
+    --skip-plugins | --skip-agents | --skip-mcp | --with-policy | --policy=*) node_args+=("$a") ;;
     *) echo "unknown option: $a" >&2; exit 1 ;;
   esac
 done
@@ -26,7 +27,7 @@ if [ "$skip_apps" = 0 ]; then
   step 'Apps'
   if [ "$(uname -s)" = Darwin ]; then
     has brew || { echo 'Homebrew not found. Install it from https://brew.sh first.' >&2; exit 1; }
-    for p in git node uv gitleaks; do
+    for p in git node uv gitleaks gh ffmpeg; do
       if has "$p"; then echo "  $p already installed"
       else brew install "$p" || manual+=("brew install $p failed"); fi
     done
@@ -38,6 +39,8 @@ if [ "$skip_apps" = 0 ]; then
     has node && echo '  node already installed' || sudo apt-get install -y -qq nodejs || manual+=('apt-get install nodejs failed')
     has gitleaks && echo '  gitleaks already installed' ||
       sudo apt-get install -y -qq gitleaks || manual+=('gitleaks not in apt: install it from https://github.com/gitleaks/gitleaks/releases')
+    has gh && echo '  gh already installed' || sudo apt-get install -y -qq gh || manual+=('gh not in apt: see https://cli.github.com')
+    has ffmpeg && echo '  ffmpeg already installed' || sudo apt-get install -y -qq ffmpeg || manual+=('apt-get install ffmpeg failed')
     has uv && echo '  uv already installed' || curl -LsSf https://astral.sh/uv/install.sh | sh || manual+=('uv install failed')
   else
     manual+=('no Homebrew or apt: install git, Node.js 18+, uv and gitleaks with your package manager, then re-run with --skip-apps')

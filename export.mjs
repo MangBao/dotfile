@@ -2,16 +2,17 @@
 // Snapshot the current machine's Claude Code config (and, on Windows, the PowerShell profile +
 // Oh My Posh theme) into this repo. Run on the machine that is already set up. Home paths are
 // replaced by tokens so the files work for any username.
-//   node export.mjs [--force]
-//   --force  overwrite claude/CLAUDE.md with the live ~/.claude/CLAUDE.md, and export settings.json
+//   node export.mjs [--force] [--claude-dir <dir>]
+//   --claude-dir  Claude config folder to export; default: the first one in use
+//   --force  overwrite claude/CLAUDE.md with the live CLAUDE.md, and export settings.json
 //            even if it looks like it contains secrets.
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { REPO, HOME, IS_WIN, exists, readText, writeText, psProfile } from './lib/dotfiles.mjs';
+import { REPO, HOME, IS_WIN, exists, readText, writeText, psProfile, claudeDirs } from './lib/dotfiles.mjs';
 
-const { values: opt } = parseArgs({ options: { force: { type: 'boolean' } } });
-const claudeDir = path.join(HOME, '.claude');
+const { values: opt } = parseArgs({ options: { force: { type: 'boolean' }, 'claude-dir': { type: 'string' } } });
+const claudeDir = claudeDirs(opt['claude-dir'] ? [opt['claude-dir']] : [])[0];
 const outClaude = path.join(REPO, 'claude');
 const outPs = path.join(REPO, 'powershell');
 
@@ -26,7 +27,7 @@ function saveTokenized(src, dst) {
   console.log(`  exported ${src}`);
 }
 
-console.log('== Claude Code config');
+console.log(`== Claude Code config: ${claudeDir}`);
 
 const settings = path.join(claudeDir, 'settings.json');
 if (exists(settings)) {
@@ -36,7 +37,6 @@ if (exists(settings)) {
     process.exit(1);
   }
   if (raw.includes('hook-guard')) console.warn('WARNING: settings.json still contains graphify hook-guard hooks (global). Consider running "graphify claude uninstall" first.');
-  if (!raw.includes('Bash(git push')) console.warn('WARNING: settings.json has no deny rule for git push/commit. Add them under permissions.deny.');
   saveTokenized(settings, path.join(outClaude, 'settings.json'));
 } else {
   console.warn(`WARNING: no ${settings} found; install.mjs will fall back to settings.base.json`);

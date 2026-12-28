@@ -3,6 +3,9 @@
 Mục tiêu: dù nhân sự dùng IDE hay agent nào thì cũng chạy chung một bộ rules, skills và hook chặn.
 Kể cả khi agent bỏ qua rules, secret vẫn không lọt và lệnh nguy hiểm vẫn bị chặn.
 
+**Phần chặn (tầng 2, 3 và các rule bảo mật) chỉ được cài khi chạy với `--with-policy`.** Mặc định chỉ có rules chung và skills.
+MCP: xem `agents/mcp/README.md`.
+
 ## Bốn tầng
 
 | Tầng | Nội dung | Có ép được không |
@@ -25,13 +28,14 @@ Kể cả khi agent bỏ qua rules, secret vẫn không lọt và lệnh nguy hi
 
 ## Guard chặn những gì
 
-Sửa danh sách trong `agents/guard/policy.json`, rồi chạy lại `node install-agents.mjs` và `node init-project.mjs`.
+Sửa danh sách trong `agents/guard/policy.json`, rồi chạy lại `node install-agents.mjs --with-policy` và `node init-project.mjs --with-policy`.
 
 - Đọc, ghi hoặc tìm kiếm trong file secret: `.env`, `.env.*` (trừ `.env.example`, `.env.sample`, `.env.template`, `.env.dist`), `*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa*`, `.pypirc`, `.netrc`, `.git-credentials`, `credentials.json`.
 - Lệnh shell nhắc tới các file trên, ví dụ `cat .env`, `type .env`, `Get-Content .env`, `cp .env ...`.
 - `rm -rf`, `Remove-Item -Recurse -Force`, `rd /s`, `del /s`, `format X:`.
 - `git reset --hard`, `git clean -f`, `git commit`, `git push`.
 - `DROP TABLE/DATABASE/SCHEMA`, `TRUNCATE TABLE`.
+- Tool MCP có tên bắt đầu bằng delete, trash, send, forward, share, và reply của Gmail (`mcpDeny`). Claude Code và Cursor.
 - **Tự bảo vệ**: agent không được **ghi** vào rules, hook và guard (đọc thì vẫn được), kể cả qua lệnh shell như `echo >>`, `sed -i`, `Set-Content`, `cp`, `rm`. Danh sách nằm trong `protectedFiles` của `policy.json`:
   - Guard: `~/.agent-guard/`, `tools/agent-guard/`
   - Hook: `.claude/settings.json`, `.claude/settings.local.json`, `.cursor/hooks.json`, `.agents/hooks.json`, `~/.gemini/config/hooks.json`, `.githooks/`
@@ -63,7 +67,7 @@ Các lớp chặn:
 | Rules | `AGENTS.md` và `CLAUDE.md` yêu cầu tôn trọng `.agentignore` | Mọi agent |
 | Tự bảo vệ | Agent không được sửa `.agentignore`, `.cursorignore`, `.rgignore` | Claude Code, Cursor, Antigravity |
 
-Sau khi sửa `.agentignore`, chạy lại `node init-project.mjs` để cập nhật `.cursorignore` và `.rgignore`.
+Sau khi sửa `.agentignore`, chạy lại `node init-project.mjs --with-policy` để cập nhật `.cursorignore` và `.rgignore`.
 Hook thì đọc `.agentignore` trực tiếp mỗi lần, nên có hiệu lực ngay.
 
 Giới hạn:

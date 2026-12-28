@@ -7,6 +7,9 @@
     "beforeReadFile": [
       { "command": "node \"{{HOME_FWD}}/.agent-guard/guard.mjs\" cursor", "timeout": 10, "failClosed": true }
     ],
+    "beforeMCPExecution": [
+      { "command": "node \"{{HOME_FWD}}/.agent-guard/guard.mjs\" cursor", "timeout": 10, "failClosed": true }
+    ],
     "preToolUse": [
       { "command": "node \"{{HOME_FWD}}/.agent-guard/guard.mjs\" cursor", "timeout": 10 }
     ]

@@ -7,6 +7,9 @@
     "beforeReadFile": [
       { "command": "node tools/agent-guard/guard.mjs cursor", "timeout": 10, "failClosed": true }
     ],
+    "beforeMCPExecution": [
+      { "command": "node tools/agent-guard/guard.mjs cursor", "timeout": 10, "failClosed": true }
+    ],
     "preToolUse": [
       { "command": "node tools/agent-guard/guard.mjs cursor", "timeout": 10 }
     ]

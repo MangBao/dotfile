@@ -1,0 +1,65 @@
+{
+  "postman": { "url": "https://mcp.postman.com/minimal" },
+  "backlog": {
+    "command": "npx",
+    "args": ["-y", "backlog-mcp-server@0.25.0"],
+    "env": ["BACKLOG_DOMAIN", "BACKLOG_API_KEY"]
+  },
+  "gmail": {
+    "url": "https://gmailmcp.googleapis.com/mcp/v1",
+    "oauth": "GOOGLE",
+    "scopes": [
+      "https://www.googleapis.com/auth/gmail.readonly",
+      "https://www.googleapis.com/auth/gmail.compose",
+      "https://www.googleapis.com/auth/gmail.modify"
+    ]
+  },
+  "gdrive": {
+    "url": "https://drivemcp.googleapis.com/mcp/v1",
+    "oauth": "GOOGLE",
+    "scopes": [
+      "https://www.googleapis.com/auth/drive.readonly",
+      "https://www.googleapis.com/auth/drive.file"
+    ]
+  },
+  "gdocs": {
+    "url": "https://docsmcp.googleapis.com/mcp/v1",
+    "oauth": "GOOGLE",
+    "scopes": [
+      "https://www.googleapis.com/auth/drive.readonly",
+      "https://www.googleapis.com/auth/drive.file",
+      "https://www.googleapis.com/auth/documents.readonly",
+      "https://www.googleapis.com/auth/documents"
+    ]
+  },
+  "gsheets": {
+    "url": "https://sheetsmcp.googleapis.com/mcp/v1",
+    "oauth": "GOOGLE",
+    "scopes": [
+      "https://www.googleapis.com/auth/drive.readonly",
+      "https://www.googleapis.com/auth/drive.file",
+      "https://www.googleapis.com/auth/spreadsheets.readonly",
+      "https://www.googleapis.com/auth/spreadsheets"
+    ]
+  },
+  "gslides": {
+    "url": "https://slidesmcp.googleapis.com/mcp/v1",
+    "oauth": "GOOGLE",
+    "scopes": [
+      "https://www.googleapis.com/auth/drive.readonly",
+      "https://www.googleapis.com/auth/drive.file",
+      "https://www.googleapis.com/auth/presentations.readonly",
+      "https://www.googleapis.com/auth/presentations"
+    ]
+  },
+  "gcalendar": {
+    "url": "https://calendarmcp.googleapis.com/mcp/v1",
+    "oauth": "GOOGLE",
+    "scopes": [
+      "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
+      "https://www.googleapis.com/auth/calendar.events.freebusy",
+      "https://www.googleapis.com/auth/calendar.events.readonly",
+      "https://www.googleapis.com/auth/calendar.events"
+    ]
+  }
+}

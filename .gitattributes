@@ -1,3 +1,4 @@
 *.sh text eol=lf
 *.mjs text eol=lf
 templates/project/.githooks/* text eol=lf
+*.cmd text eol=crlf

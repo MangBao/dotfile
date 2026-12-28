@@ -1,0 +1,52 @@
+{
+  "secretFiles": [],
+  "secretFileAllow": [],
+  "agentIgnore": false,
+  "blockedCommands": [
+    {
+      "pattern": "\\brm\\s+(-\\w*r\\w*f|-\\w*f\\w*r|-r\\s+-f|-f\\s+-r|--recursive\\s+--force|--force\\s+--recursive)",
+      "reason": "rm -rf",
+      "flags": "i"
+    },
+    {
+      "pattern": "\\bRemove-Item\\b(?=.*\\s-Recurse)(?=.*\\s-Force)",
+      "flags": "i",
+      "reason": "Remove-Item -Recurse -Force"
+    },
+    {
+      "pattern": "\\b(rd|rmdir)\\s+/s\\b",
+      "flags": "i",
+      "reason": "rmdir /s"
+    },
+    {
+      "pattern": "\\bdel\\b.*\\s/s\\b",
+      "flags": "i",
+      "reason": "del /s"
+    },
+    {
+      "pattern": "\\bgit(\\s+-[cC]\\s+\\S+)*\\s+reset\\s+--hard\\b",
+      "reason": "git reset --hard"
+    },
+    {
+      "pattern": "(\\b(drop\\s+(table|database|schema)|truncate\\s+table)\\b|\\b(mysql|mariadb|psql)\\b[\\s\\S]*\\btruncate\\s+[\\w\\\"'`])",
+      "flags": "i",
+      "reason": "DROP/TRUNCATE"
+    },
+    {
+      "pattern": "\\bartisan\\b.*\\b(migrate:(fresh|refresh|reset)|db:wipe)\\b",
+      "reason": "artisan xoa toan bo bang"
+    }
+  ],
+  "askCommands": [
+    {
+      "pattern": "gemini-video\\.mjs\\b(?!.*\\s(--help|-h)\\b)",
+      "reason": "gui video len Google (Gemini)"
+    }
+  ],
+  "mcpDeny": [],
+  "mcpAsk": {
+    "servers": "google|gmail|gdrive|gdocs|gsheets|gslides|gcalendar|backlog|postman|notion",
+    "readTools": "^(get|list|search|read|fetch|download|find|query|count|suggest|view|export|check)([_A-Z-]|$)"
+  },
+  "protectedFiles": []
+}
