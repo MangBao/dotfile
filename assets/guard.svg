@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" role="img" aria-labelledby="t d">
+  <title id="t">Guard kiểm tra lệnh của agent</title>
+  <desc id="d">rm -rf bị chặn, MCP ghi dữ liệu thì hỏi bạn trước, git status được cho qua.</desc>
+  <style>
+    .sans{font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",sans-serif}
+    .mono{font-family:"Cascadia Code",Consolas,Menlo,"DejaVu Sans Mono",monospace}
+    .flow{fill:none;stroke-width:3;stroke-dasharray:8 10;animation:go 1s linear infinite}
+    .ring{transform-origin:600px 160px;animation:pulse 2.4s ease-out infinite}
+    @keyframes go{to{stroke-dashoffset:-18}}
+    @keyframes pulse{0%{transform:scale(.9);opacity:.6}100%{transform:scale(1.35);opacity:0}}
+    @media (prefers-reduced-motion:reduce){.flow,.ring{animation:none}}
+  </style>
+  <rect width="1200" height="320" rx="20" fill="#0f1426"/>
+
+  <g stroke="#64748b">
+    <path class="flow" d="M400 72C480 72 470 160 530 160"/><path class="flow" d="M400 160H530"/><path class="flow" d="M400 248C480 248 470 160 530 160"/>
+  </g>
+  <path class="flow" stroke="#f87171" d="M670 160C730 160 720 72 800 72"/>
+  <path class="flow" stroke="#fbbf24" d="M670 160H800"/>
+  <path class="flow" stroke="#4ade80" d="M670 160C730 160 720 248 800 248"/>
+
+  <g fill="#1a2140" stroke="#fff" stroke-opacity=".14">
+    <rect x="48" y="44" width="352" height="56" rx="12"/><rect x="48" y="132" width="352" height="56" rx="12"/><rect x="48" y="220" width="352" height="56" rx="12"/>
+  </g>
+  <g class="mono" font-size="18" fill="#e5e7eb">
+    <text x="72" y="78">rm -rf dist</text><text x="72" y="166">MCP gdrive · create_file</text><text x="72" y="254">git status</text>
+  </g>
+
+  <circle class="ring" cx="600" cy="160" r="62" fill="none" stroke="#a78bfa" stroke-width="3"/>
+  <circle cx="600" cy="160" r="66" fill="#1a2140" stroke="#a78bfa" stroke-width="2"/>
+  <path d="M600 116l30 11v22c0 20-13 34-30 41-17-7-30-21-30-41v-22z" fill="#a78bfa"/>
+  <path d="M587 151l10 10 17-19" fill="none" stroke="#0f1426" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text class="sans" x="600" y="211" font-size="15" font-weight="700" fill="#e5e7eb" text-anchor="middle">guard</text>
+
+  <g fill-opacity=".14" stroke-opacity=".7">
+    <rect x="800" y="44" width="352" height="56" rx="12" fill="#f87171" stroke="#f87171"/>
+    <rect x="800" y="132" width="352" height="56" rx="12" fill="#fbbf24" stroke="#fbbf24"/>
+    <rect x="800" y="220" width="352" height="56" rx="12" fill="#4ade80" stroke="#4ade80"/>
+  </g>
+  <g class="sans" font-size="19" font-weight="700">
+    <text x="824" y="78" fill="#fca5a5">Chặn</text><text x="824" y="166" fill="#fcd34d">Hỏi bạn trước</text><text x="824" y="254" fill="#86efac">Cho qua</text>
+  </g>
+</svg>

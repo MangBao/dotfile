@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 548" role="img" aria-labelledby="t d">
+  <title id="t">Cách hoạt động</title>
+  <desc id="d">Rules, skills, guard, MCP và file .env đi qua lệnh dot, rồi được cài vào Cursor, Antigravity và Claude Code. Claude Code nối với điện thoại qua cầu nối Telegram.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1020"/><stop offset="1" stop-color="#1b1638"/></linearGradient>
+    <linearGradient id="hub" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4a27a"/><stop offset="1" stop-color="#a78bfa"/></linearGradient>
+    <radialGradient id="glow"><stop offset="0" stop-color="#a78bfa" stop-opacity=".5"/><stop offset="1" stop-color="#a78bfa" stop-opacity="0"/></radialGradient>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="#fff" opacity=".07"/></pattern>
+    <path id="p1" d="M328 82C450 82 450 210 520 210"/>
+    <path id="p2" d="M328 168C430 168 450 210 520 210"/>
+    <path id="p3" d="M328 254C430 254 450 210 520 210"/>
+    <path id="p4" d="M328 340C450 340 450 210 520 210"/>
+    <path id="p5" d="M328 474C440 474 470 345 543 267"/>
+    <path id="q1" d="M680 210C760 210 760 86 872 86"/>
+    <path id="q2" d="M680 210C760 210 770 186 872 186"/>
+    <path id="q3" d="M680 210C760 210 760 300 872 300"/>
+    <path id="r1" d="M1012 352V440"/>
+    <path id="r2" d="M872 474H700"/>
+  </defs>
+  <style>
+    text{font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",sans-serif}
+    .mono{font-family:"Cascadia Code",Consolas,Menlo,"DejaVu Sans Mono",monospace}
+    .h{font-size:20px;font-weight:700;fill:#f1f5f9}.s{font-size:15px;fill:#a3b1c6}
+    .card{fill:#161c36;stroke:#fff;stroke-opacity:.14}
+    .i{fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+    .w{fill:none;stroke-width:2;stroke-opacity:.45}
+    .spin{transform-origin:600px 210px;animation:spin 24s linear infinite}
+    .glow{transform-origin:600px 210px;animation:breathe 3s ease-in-out infinite alternate}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    @keyframes breathe{from{transform:scale(.88);opacity:.6}to{transform:scale(1.1);opacity:1}}
+    @media (prefers-reduced-motion:reduce){.spin,.glow{animation:none}.dot{display:none}}
+  </style>
+  <rect width="1200" height="548" rx="20" fill="url(#bg)"/>
+  <rect width="1200" height="548" rx="20" fill="url(#dots)"/>
+
+  <g class="w">
+    <use href="#p1" stroke="#a78bfa"/><use href="#p2" stroke="#f4a27a"/><use href="#p3" stroke="#4ade80"/><use href="#p4" stroke="#60a5fa"/><use href="#p5" stroke="#fbbf24" stroke-dasharray="6 7"/>
+    <use href="#q1" stroke="#a78bfa"/><use href="#q2" stroke="#a78bfa"/><use href="#q3" stroke="#a78bfa"/>
+    <use href="#r1" stroke="#38bdf8"/><use href="#r2" stroke="#38bdf8"/>
+  </g>
+
+  <g class="dot">
+    <circle r="5" fill="#a78bfa"><animateMotion dur="2.4s" repeatCount="indefinite"><mpath href="#p1"/></animateMotion></circle>
+    <circle r="5" fill="#f4a27a"><animateMotion dur="2.4s" begin="-.6s" repeatCount="indefinite"><mpath href="#p2"/></animateMotion></circle>
+    <circle r="5" fill="#4ade80"><animateMotion dur="2.4s" begin="-1.2s" repeatCount="indefinite"><mpath href="#p3"/></animateMotion></circle>
+    <circle r="5" fill="#60a5fa"><animateMotion dur="2.4s" begin="-1.8s" repeatCount="indefinite"><mpath href="#p4"/></animateMotion></circle>
+    <circle r="5" fill="#fbbf24"><animateMotion dur="3s" begin="-1s" repeatCount="indefinite"><mpath href="#p5"/></animateMotion></circle>
+    <circle r="5" fill="#ddd6fe"><animateMotion dur="2.2s" repeatCount="indefinite"><mpath href="#q1"/></animateMotion></circle>
+    <circle r="5" fill="#ddd6fe"><animateMotion dur="2.2s" begin="-.7s" repeatCount="indefinite"><mpath href="#q2"/></animateMotion></circle>
+    <circle r="5" fill="#ddd6fe"><animateMotion dur="2.2s" begin="-1.4s" repeatCount="indefinite"><mpath href="#q3"/></animateMotion></circle>
+    <circle r="5" fill="#7dd3fc"><animateMotion dur="2.4s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;0" keyTimes="0;.5;1"><mpath href="#r1"/></animateMotion></circle>
+    <circle r="5" fill="#7dd3fc"><animateMotion dur="3s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;0" keyTimes="0;.5;1"><mpath href="#r2"/></animateMotion></circle>
+  </g>
+
+  <!-- Trong repo -->
+  <g class="card">
+    <rect x="48" y="48" width="280" height="68" rx="14"/><rect x="48" y="134" width="280" height="68" rx="14"/>
+    <rect x="48" y="220" width="280" height="68" rx="14"/><rect x="48" y="306" width="280" height="68" rx="14"/>
+  </g>
+  <rect x="48" y="440" width="280" height="68" rx="14" fill="#2a2416" stroke="#fbbf24" stroke-opacity=".5" stroke-dasharray="6 6"/>
+  <g class="i">
+    <g transform="translate(70 68)" stroke="#a78bfa"><path d="M5 2h12l6 6v18H5zM17 2v6h6M9 14h10M9 20h7"/></g>
+    <g transform="translate(70 154)" stroke="#f4a27a"><path d="M14 2l3.4 8.6L26 14l-8.6 3.4L14 26l-3.4-8.6L2 14l8.6-3.4z"/></g>
+    <g transform="translate(70 240)" stroke="#4ade80"><path d="M14 2l10 4v8c0 7-4 10-10 13C8 24 4 21 4 14V6zM9.500 14l3.500 3.500 6-7"/></g>
+    <g transform="translate(70 326)" stroke="#60a5fa"><path d="M9 2v7M19 2v7M5 9h18v4a9 9 0 0 1-18 0zM14 22v5"/></g>
+    <g transform="translate(70 460)" stroke="#fbbf24"><path d="M5 12h18v14H5zM9 12V8a5 5 0 0 1 10 0v4M14 17v4"/></g>
+  </g>
+  <text class="h" x="116" y="78">Rules</text><text class="s" x="116" y="101">Một bản gốc cho mọi IDE</text>
+  <text class="h" x="116" y="164">Skills</text><text class="s" x="116" y="187">Quy trình làm việc của team</text>
+  <text class="h" x="116" y="250">Guard</text><text class="s" x="116" y="273">Chặn lệnh nguy hiểm</text>
+  <text class="h" x="116" y="336">MCP</text><text class="s" x="116" y="359">Google, Backlog, Postman</text>
+  <text class="h mono" x="116" y="470">.env</text><text class="s" x="116" y="493">Ở lại máy, Git bỏ qua</text>
+
+  <!-- dot -->
+  <circle class="glow" cx="600" cy="210" r="140" fill="url(#glow)"/>
+  <circle class="spin" cx="600" cy="210" r="96" fill="none" stroke="#a78bfa" stroke-opacity=".7" stroke-width="2" stroke-dasharray="3 14" stroke-linecap="round"/>
+  <circle cx="600" cy="210" r="80" fill="#0f1426" stroke="url(#hub)" stroke-width="4"/>
+  <text class="mono" x="600" y="222" font-size="42" font-weight="800" fill="url(#hub)" text-anchor="middle">dot</text>
+  <text x="600" y="250" font-size="15" fill="#a3b1c6" text-anchor="middle">một lệnh</text>
+
+  <!-- Nơi nhận -->
+  <g class="card">
+    <rect x="872" y="48" width="280" height="76" rx="14"/><rect x="872" y="148" width="280" height="76" rx="14"/>
+  </g>
+  <rect x="872" y="248" width="280" height="104" rx="14" fill="#2a1f2e" stroke="#f4a27a" stroke-opacity=".7"/>
+  <g class="i">
+    <g transform="translate(896 72)" stroke="#e2e8f0"><path d="M4 3l20 9-9 3-4 9z"/></g>
+    <g transform="translate(896 172)" stroke="#e2e8f0"><path d="M14 3v16M7 10l7-7 7 7M4 25h20"/></g>
+    <g transform="translate(896 268)" stroke="#f4a27a"><path d="M3 4h22v20H3zM8 10l4 4-4 4M15 18h5"/></g>
+  </g>
+  <text class="h" x="942" y="93">Cursor</text>
+  <text class="h" x="942" y="193">Antigravity</text>
+  <text class="h" x="942" y="289">Claude Code</text>
+  <g fill="#f4a27a" fill-opacity=".16" stroke="#f4a27a" stroke-opacity=".5"><rect x="942" y="306" width="56" height="28" rx="14"/><rect x="1006" y="306" width="66" height="28" rx="14"/></g>
+  <g class="mono" font-size="15" fill="#fbd0b9" text-anchor="middle"><text class="mono" x="970" y="325">me</text><text class="mono" x="1039" y="325">team</text></g>
+
+  <!-- Telegram, điện thoại -->
+  <g fill="#10263a" stroke="#38bdf8" stroke-opacity=".6"><rect x="872" y="440" width="280" height="68" rx="14"/><rect x="500" y="440" width="200" height="68" rx="14"/></g>
+  <g class="i" stroke="#38bdf8">
+    <path transform="translate(896 460)" d="M2 13L26 3l-4 22-8-6-4 5-1-8L26 3"/>
+    <path transform="translate(522 460)" d="M7 1h14v26H7zM12.500 23h3"/>
+  </g>
+  <text class="h" x="942" y="481">Cầu nối Telegram</text>
+  <text class="h" x="566" y="481">Điện thoại</text>
+</svg>
